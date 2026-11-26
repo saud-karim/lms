@@ -1,0 +1,1030 @@
+<title>منصة حصّة</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap">
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script>
+tailwind.config={theme:{extend:{
+  fontFamily:{sans:['"IBM Plex Sans Arabic"','Tahoma','sans-serif']},
+  colors:{brand:{50:'#eef4ff',100:'#dce8ff',200:'#b8d0ff',500:'#2f6bf2',600:'#1a52d6',700:'#143fa8'}}
+}}}
+</script>
+<script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
+<style>
+/* Layout: classic SaaS shell — fixed right sidebar (RTL), top bar, centered content. Single light look on purpose. */
+:root{color-scheme:light}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:#f8fafc;color:#0f172a;direction:rtl}
+.nav-item.active{background:#eef4ff;color:#143fa8}
+.nav-item.active svg{color:#1a52d6}
+[data-lucide]{width:18px;height:18px;stroke-width:1.8}
+.num{font-variant-numeric:tabular-nums}
+.wm{transition:top 2s,left 2s}
+.opt:has(input:checked){border-color:#2f6bf2;background:#eef4ff}
+.scroll-x{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){.wm{transition:none}}
+/* audit fixes: contrast, minimum text size, tap targets, focus */
+.text-slate-400{color:#64748b!important}
+.bg-slate-900 .text-slate-400,.text-white .text-slate-400{color:#cbd5e1!important}
+.text-emerald-600{color:#047857!important}
+.bg-emerald-50.text-emerald-600,.bg-emerald-50 .text-emerald-600{color:#047857!important}
+[class*="text-[10px]"],[class*="text-[11px]"]{font-size:12px!important}
+input[type=checkbox]:not(.sr-only),input[type=radio]{width:18px;height:18px;flex:none}
+:focus-visible{outline:2px solid #1a52d6;outline-offset:2px}
+thead tr{background:#f8fafc}
+main button[class*="font-"]:not([class*="px-"]):not([class*="w-"]):not([class*="rounded"]){padding:8px 6px;margin:-8px -6px}
+#landing nav a{padding-block:10px}
+/* skills pass: contrast (WCAG 1.4.3), motion, type rhythm */
+.text-amber-500:not(svg),.text-amber-600:not(svg){color:#b45309!important}
+.bg-amber-500.text-white,.bg-amber-500 .text-white,.bg-amber-500 [class*="text-white/"]{color:#0f172a!important}
+.bg-brand-50 .text-slate-500,.bg-brand-50 .text-slate-400,.bg-brand-50.text-slate-500{color:#475569!important}
+h1,h2,h3{text-wrap:balance}p{text-wrap:pretty}
+main p{max-width:70ch}
+#main .grid>*{min-width:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* identity: the classroom board. One bold element (green board + chalk handwriting), everything else quiet paper and ink. */
+.board{background:#1f4b3a;color:#f3f5ef;border:7px solid #7b5433;border-radius:16px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.22)}
+.board-panel{background:#1f4b3a;color:#f3f5ef}
+.chalk,.board h1,.board-panel h2{font-family:"Aref Ruqaa","IBM Plex Sans Arabic",serif;font-weight:700;line-height:1.55;letter-spacing:0}
+.chalk-y{color:#f6d365}
+.chalk-rule{display:block;height:3px;border-radius:3px;background:#f3f5ef;opacity:.7}
+.board .text-white/80,.board-panel .text-slate-400{color:#dbe5dc!important}
+body{background:#f5f7f5}
+.grid:has(>.stat){gap:0!important;background:#fff;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden}
+.stat{border:0!important;border-radius:0!important;box-shadow:0 0 0 .5px #cbd5e1}
+</style>
+
+<!-- ============ LOGIN ============ -->
+<section id="login" class="min-h-full grid lg:grid-cols-2">
+  <div class="flex items-center justify-center py-10" style="padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))">
+    <form id="lgF" class="w-full max-w-sm space-y-6">
+      <div class="flex items-center gap-2">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white grid place-items-center font-bold text-lg">ح</div>
+        <div><div class="font-bold text-lg leading-tight">حصّة</div><div class="text-xs text-slate-500">منصة أ/ أحمد سامي، كيمياء</div></div>
+      </div>
+      <div>
+        <h1 class="text-2xl font-bold">تسجيل الدخول</h1>
+        <p class="text-sm text-slate-500 mt-1">اختار حساب تجريبي عشان تشوف المنصة من كل الأدوار</p>
+      </div>
+      <div id="demoAcc" class="grid grid-cols-2 gap-2"></div>
+      <div class="space-y-3">
+        <label class="block"><span class="text-sm font-medium text-slate-700">البريد الإلكتروني</span>
+          <input id="lgE" type="text" dir="ltr" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-100 outline-none" placeholder="name@hessa.app" required></label>
+        <label class="block"><span class="text-sm font-medium text-slate-700">كلمة المرور</span>
+          <input id="lgP" type="password" dir="ltr" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm focus:border-brand-500 focus:ring-2 focus:ring-brand-100 outline-none" required></label>
+        <p id="lgErr" class="text-sm text-rose-600" hidden>البيانات غير صحيحة. اختار حساب من الحسابات التجريبية.</p>
+      </div>
+      <button class="w-full rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold py-2.5 transition">دخول</button>
+      <p class="text-xs text-slate-400 text-center">نسخة تجريبية، كل البيانات وهمية، كلمة المرور لكل الحسابات: demo123</p>
+    </form>
+  </div>
+  <div class="hidden lg:flex flex-col justify-between board-panel text-white p-12 relative overflow-hidden">
+    
+    <div class="relative text-sm text-slate-400">منصة SaaS لمدرسي الثانوية</div>
+    <div class="relative space-y-6">
+      <h2 class="text-3xl font-bold leading-snug">كل طلابك وحصصك وامتحاناتك<br>في منصة واحدة باسمك</h2>
+      <ul class="space-y-3 text-slate-300">
+        <li class="flex gap-3 items-center"><i data-lucide="shield-check" class="text-brand-200"></i>فيديوهات محمية بعلامة مائية باسم الطالب</li>
+        <li class="flex gap-3 items-center"><i data-lucide="file-check" class="text-brand-200"></i>امتحانات بتصحيح تلقائي ولوحة شرف</li>
+        <li class="flex gap-3 items-center"><i data-lucide="ticket" class="text-brand-200"></i>أكواد شحن للسنتر ودفع أونلاين</li>
+        <li class="flex gap-3 items-center"><i data-lucide="message-circle" class="text-brand-200"></i>تقارير واتساب لولي الأمر</li>
+      </ul>
+    </div>
+    <div class="relative grid grid-cols-3 gap-4">
+      <div><div class="text-2xl font-bold num">2,740</div><div class="text-xs text-slate-400">طالب نشط</div></div>
+      <div><div class="text-2xl font-bold num">96%</div><div class="text-xs text-slate-400">نسبة الحضور</div></div>
+      <div><div class="text-2xl font-bold num">18.9k</div><div class="text-xs text-slate-400">ساعة مشاهدة</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="landing" hidden></section>
+<section id="register" hidden></section>
+<div id="modal" class="fixed inset-0 z-40 bg-slate-900/50 grid place-items-center p-4 overflow-y-auto" hidden><div id="modalBox" class="bg-white rounded-2xl w-full max-w-lg shadow-2xl"></div></div>
+<!-- ============ APP ============ -->
+<div id="app" class="min-h-full" hidden>
+  <aside id="side" class="fixed top-0 bottom-0 right-0 w-64 bg-white border-l border-slate-200 flex flex-col z-30 transition-transform translate-x-full lg:translate-x-0"></aside>
+  <div id="ovl" class="fixed inset-0 bg-slate-900/40 z-20 lg:hidden" hidden></div>
+  <div class="lg:mr-64">
+    <header class="sticky top-0 z-10 bg-white/90 backdrop-blur border-b border-slate-200 h-16 flex items-center gap-3" style="padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))">
+      <button id="menuBtn" class="lg:hidden p-2 rounded-lg hover:bg-slate-100" aria-label="القائمة"><i data-lucide="menu"></i></button>
+      <div class="relative flex-1 max-w-md hidden sm:block">
+        <i data-lucide="search" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+        <input type="text" id="gsearch" placeholder="ابحث عن طالب، حصة، امتحان…" class="w-full bg-slate-100 rounded-lg pr-10 pl-3 py-2 text-sm outline-none focus:bg-white focus:ring-2 focus:ring-brand-100">
+      </div>
+      <div class="flex-1 sm:hidden"></div>
+      <span class="hidden md:inline text-xs font-medium bg-amber-50 text-amber-700 px-2.5 py-1 rounded-full">نسخة تجريبية</span>
+      <button class="relative p-2 rounded-lg hover:bg-slate-100" aria-label="الإشعارات" onclick="toast('عندك 3 إشعارات جديدة')"><i data-lucide="bell"></i><span class="absolute top-1.5 left-1.5 w-2 h-2 rounded-full bg-rose-500"></span></button>
+      <div id="uchip" class="flex items-center gap-2"></div>
+    </header>
+    <main id="main" class="max-w-6xl mx-auto py-8" style="padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))"></main>
+  </div>
+</div>
+<div id="toast" class="fixed left-1/2 -translate-x-1/2 bg-slate-900 text-white text-sm font-medium px-4 py-2.5 rounded-lg shadow-lg z-50" style="bottom:calc(20px + env(safe-area-inset-bottom,0px))" hidden></div>
+
+<script>
+const $=s=>document.querySelector(s);
+const fmt=n=>n.toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(t._);t._=setTimeout(()=>t.hidden=true,2400)}
+function icons(){a11y();try{lucide.createIcons()}catch(e){}}
+
+/* ---------- UI helpers (Tailwind) ---------- */
+const card=(inner,cls='')=>`<div class="bg-white rounded-xl border border-slate-200 ${cls}">${inner}</div>`;
+const cardH=(title,inner,action='')=>card(`<div class="flex items-center justify-between px-5 py-4 border-b border-slate-100"><h3 class="font-semibold">${title}</h3>${action}</div><div class="p-5">${inner}</div>`);
+const btn=(label,attrs='',kind='pri')=>`<button ${attrs} class="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold transition ${kind==='pri'?'bg-brand-600 text-white hover:bg-brand-700':'bg-white border border-slate-300 text-slate-700 hover:bg-slate-50'}">${label}</button>`;
+const badge=(t,c='slate')=>{const m={green:'bg-emerald-50 text-emerald-700 ring-emerald-600/20',red:'bg-rose-50 text-rose-700 ring-rose-600/20',amber:'bg-amber-50 text-amber-700 ring-amber-600/20',brand:'bg-brand-50 text-brand-700 ring-brand-600/20',slate:'bg-slate-100 text-slate-600 ring-slate-500/20'};return `<span class="inline-flex items-center rounded-md px-2 py-0.5 text-xs font-medium ring-1 ring-inset whitespace-nowrap ${m[c]}">${t}</span>`};
+const pageHead=(t,sub,act='')=>`<div class="flex flex-wrap items-end justify-between gap-4 mb-8"><div><h1 class="text-2xl font-bold text-slate-900">${t}</h1>${sub?`<p class="text-sm text-slate-500 mt-1">${sub}</p>`:''}</div><div class="flex flex-wrap gap-2">${act}</div></div>`;
+const STC=['bg-slate-100 text-slate-700'];let stI=0;
+const stat=(label,val,delta,icon,up=true)=>card(`<div class="p-5"><div class="flex items-center justify-between"><span class="text-sm text-slate-500">${label}</span></div>
+<div class="mt-2 text-3xl font-bold num">${val}</div><div class="mt-1 text-xs ${up?'text-emerald-600':'text-rose-600'} flex items-center gap-1">${delta}</div></div>`,'stat');
+const avatar=(name,size='w-8 h-8')=>{const cs=['bg-brand-100 text-brand-700','bg-emerald-100 text-emerald-700','bg-amber-100 text-amber-700','bg-rose-100 text-rose-700','bg-sky-100 text-sky-700'];const c=cs[name.length%cs.length];return `<span class="${size} ${c} rounded-full grid place-items-center text-xs font-bold shrink-0">${name.trim()[0]}</span>`};
+const progress=p=>`<div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full bg-brand-600" style="width:${p}%"></div></div>`;
+const table=(heads,rows)=>`<div class="scroll-x"><table class="w-full text-sm"><thead><tr class="text-right text-xs text-slate-500 border-b border-slate-100">${heads.map(h=>`<th class="font-medium py-3 px-4 whitespace-nowrap">${h}</th>`).join('')}</tr></thead><tbody class="divide-y divide-slate-100">${rows}</tbody></table></div>`;
+const td=(x,cls='')=>`<td class="py-3 px-4 whitespace-nowrap ${cls}">${x}</td>`;
+const inp=(id,ph='',type='text',extra='')=>`<input id="${id}" type="${type}" placeholder="${ph}" ${extra} class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100">`;
+const sel=(id,opts)=>`<select id="${id}" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500 bg-white">${opts.map(o=>`<option>${o}</option>`).join('')}</select>`;
+const field=(label,ctrl)=>`<label class="block space-y-1"><span class="text-sm font-medium text-slate-700">${label}</span>${ctrl}</label>`;
+
+function areaChart(vals,labels,suffix=''){
+  const W=600,H=220,L=40,R=12,T=16,B=28,max=Math.ceil(Math.max(...vals)*1.15/50)*50;
+  const x=i=>L+i*(W-L-R)/(vals.length-1),y=v=>T+(H-T-B)*(1-v/max);
+  let g='';for(let i=0;i<=4;i++){const v=max*i/4;g+=`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#f1f5f9"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#94a3b8">${v}</text>`}
+  const pts=vals.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  g+=`<defs><linearGradient id="ga" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2f6bf2" stop-opacity=".25"/><stop offset="1" stop-color="#2f6bf2" stop-opacity="0"/></linearGradient></defs>`;
+  g+=`<polygon points="${x(0)},${y(0)} ${pts} ${x(vals.length-1)},${y(0)}" fill="url(#ga)"/><polyline points="${pts}" fill="none" stroke="#1a52d6" stroke-width="2.5" stroke-linejoin="round"/>`;
+  vals.forEach((v,i)=>{g+=`<text x="${x(i)}" y="${H-8}" text-anchor="middle" font-size="11" fill="#94a3b8">${labels[i]}</text>`});
+  const li=vals.length-1;g+=`<circle cx="${x(li)}" cy="${y(vals[li])}" r="5" fill="#1a52d6" stroke="#fff" stroke-width="2"/><text x="${x(li)-10}" y="${y(vals[li])-10}" text-anchor="end" font-size="12" font-weight="700" fill="#0f172a">${vals[li]}${suffix}</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" class="w-full h-auto" role="img">${g}</svg>`;
+}
+function bars(vals,labels){
+  const max=Math.max(...vals);
+  return `<div class="flex items-end gap-3 h-44">${vals.map((v,i)=>`<div class="flex-1 flex flex-col items-center gap-2 h-full justify-end"><span class="text-xs font-semibold num">${v}</span><div class="w-full rounded-t-md ${i===vals.length-1?'bg-brand-600':'bg-brand-200'}" style="height:${v/max*100}%"></div><span class="text-[11px] text-slate-500 text-center leading-tight">${labels[i]}</span></div>`).join('')}</div>`;
+}
+
+/* ---------- sample data ---------- */
+const D={
+  students:[
+    {id:10231,name:'يوسف محمد عبد الله',grade:'3 ث',group:'سنتر المعادي',paid:true,avg:94,att:96},
+    {id:10232,name:'مريم خالد حسن',grade:'3 ث',group:'أونلاين',paid:true,avg:91,att:100},
+    {id:10233,name:'عمر طارق السيد',grade:'3 ث',group:'سنتر مدينة نصر',paid:false,avg:62,att:71},
+    {id:10234,name:'نور الهدى إبراهيم',grade:'2 ث',group:'أونلاين',paid:true,avg:88,att:92},
+    {id:10235,name:'كريم أشرف فؤاد',grade:'2 ث',group:'سنتر المعادي',paid:true,avg:79,att:85},
+    {id:10236,name:'سلمى عادل رمضان',grade:'1 ث',group:'سنتر مدينة نصر',paid:false,avg:55,att:60},
+    {id:10237,name:'آدم وليد مصطفى',grade:'3 ث',group:'أونلاين',paid:true,avg:97,att:98},
+    {id:10238,name:'جنى هشام كمال',grade:'1 ث',group:'سنتر المعادي',paid:true,avg:83,att:90},
+  ],
+  chapters:[
+    {t:'الباب الأول: العناصر الانتقالية',lessons:[
+      {t:'التوزيع الإلكتروني للسلسلة الانتقالية الأولى',type:'فيديو',dur:'1:42:10',views:1182,done:true},
+      {t:'الخواص العامة للعناصر الانتقالية',type:'فيديو',dur:'1:35:44',views:1104,done:true},
+      {t:'مذكرة الباب الأول',type:'PDF',dur:'38 صفحة',views:1210,done:true},
+      {t:'امتحان شامل على الباب الأول',type:'امتحان',dur:'5 أسئلة',views:986,done:true}]},
+    {t:'الباب الثاني: التحليل الكيميائي',lessons:[
+      {t:'الكشف عن الشقوق الحامضية',type:'فيديو',dur:'1:50:02',views:870,done:true},
+      {t:'التحليل الكمي — المعايرة',type:'فيديو',dur:'1:28:30',views:612,done:false}]},
+    {t:'الباب الثالث: الاتزان الكيميائي',lessons:[
+      {t:'سرعة التفاعل وقانون فعل الكتلة',type:'فيديو',dur:'الخميس 7 م',views:0,done:false}]}],
+  bank:[
+    {q:'العنصر الذي ينتهي توزيعه الإلكتروني بـ 3d⁵ 4s¹ هو:',o:['المنجنيز','الكروم','الحديد','النحاس'],a:1,lvl:'متوسط'},
+    {q:'أي الأيونات التالية يكون محلوله المائي ملونًا؟',o:['Sc³⁺','Zn²⁺','Cu²⁺','Ti⁴⁺'],a:2,lvl:'سهل'},
+    {q:'عدد الإلكترونات المفردة في أيون Fe³⁺ يساوي:',o:['3','4','5','6'],a:2,lvl:'متوسط'},
+    {q:'عند إضافة حمض HCl المخفف إلى ملح الكربونات يتصاعد غاز:',o:['SO₂','CO₂','H₂S','NO₂'],a:1,lvl:'سهل'},
+    {q:'العنصر المستخدم كعامل حفاز في صناعة النشادر (هابر) هو:',o:['النيكل','البلاتين','الحديد','الفاناديوم'],a:2,lvl:'صعب'},
+  ],
+  tenants:[
+    {name:'أ/ أحمد سامي',sub:'chem-sami',subj:'كيمياء',plan:'مخصصة',st:2740,mrr:13700,status:'نشط'},
+    {name:'أ/ منى رشاد',sub:'mona-physics',subj:'فيزياء',plan:'Center',st:620,mrr:3499,status:'نشط'},
+    {name:'مستر هاني فتحي',sub:'hany-math',subj:'رياضيات',plan:'Pro',st:280,mrr:1499,status:'نشط'},
+    {name:'أ/ دينا مجدي',sub:'dina-bio',subj:'أحياء',plan:'Starter',st:90,mrr:499,status:'تجربة'},
+    {name:'سنتر النخبة',sub:'elnokhba',subj:'متعدد',plan:'مخصصة',st:8900,mrr:44500,status:'نشط'},
+    {name:'مستر عمرو ناجي',sub:'amr-english',subj:'إنجليزي',plan:'Starter',st:95,mrr:499,status:'متأخر'},
+  ],
+};
+const months=['مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر'];
+
+/* ---------- roles ---------- */
+const ROLES={
+  teacher:{label:'مدرس',email:'teacher@hessa.app',icon:'presentation',name:'أ/ أحمد سامي',sub:'مدرس كيمياء',nav:[
+    ['الرئيسية',[['dash','layout-dashboard','لوحة التحكم'],['reports','line-chart','التقارير']]],
+    ['المحتوى',[['courses','book-open','الكورسات والحصص'],['bank','library','بنك الأسئلة'],['exams','file-check','الامتحانات'],['live','video','الحصص اللايف']]],
+    ['الطلاب',[['students','users','الطلاب'],['groups','map-pin','المجموعات والسناتر'],['attendance','qr-code','الحضور'],['messages','message-square','الرسائل'],['announce','megaphone','الإعلانات']]],
+    ['الفلوس',[['payments','banknote','المدفوعات'],['codes','ticket','أكواد الشحن']]],
+    ['الإعدادات',[['assistants','user-cog','المساعدين'],['settings','settings','إعدادات المنصة']]]]},
+  student:{label:'طالب',email:'student@hessa.app',icon:'graduation-cap',name:'يوسف محمد',sub:'3 ث، كود 10231',nav:[
+    ['التعلم',[['s-home','home','الرئيسية'],['s-store','shopping-bag','الكورسات المتاحة'],['s-lesson','play-circle','الحصة الحالية'],['s-exam','file-check','الامتحانات'],['s-calendar','calendar-days','الجدول والحصص اللايف']]],
+    ['حسابي',[['s-messages','message-square','الرسائل'],['s-notif','bell','الإشعارات'],['s-rank','trophy','لوحة الشرف'],['s-wallet','wallet','المحفظة']]]]},
+  parent:{label:'ولي أمر',email:'parent@hessa.app',icon:'heart-handshake',name:'محمد عبد الله',sub:'ولي أمر يوسف',nav:[
+    ['',[['p-home','heart-handshake','متابعة الابن'],['p-pay','receipt','المدفوعات'],['p-msg','message-square','التواصل مع المدرس']]]]},
+  admin:{label:'إدارة المنصة',email:'admin@hessa.app',icon:'shield-check',name:'فريق حصّة',sub:'Super Admin',nav:[
+    ['',[['a-home','bar-chart-3','نظرة عامة'],['a-tenants','building-2','المدرسين المشتركين'],['a-billing','receipt','الفواتير'],['a-tickets','life-buoy','الدعم الفني'],['a-plans','credit-card','الباقات']]]]},
+};
+let role='teacher',view='dash';
+
+function renderSide(){
+  const r=ROLES[role];
+  $('#side').innerHTML=`<div class="h-16 flex items-center gap-2 px-5 border-b border-slate-100"><div class="w-8 h-8 rounded-lg bg-brand-600 text-white grid place-items-center font-bold">ح</div><div class="font-bold">حصّة</div><span class="mr-auto text-[11px] text-slate-400">كيمياء</span></div>
+  <nav class="flex-1 overflow-y-auto p-3 space-y-5">${r.nav.map(([g,items])=>`<div>${g?`<div class="px-3 mb-1 text-[11px] font-semibold text-slate-400">${g}</div>`:''}<div class="space-y-0.5">${items.map(([k,ic,l])=>`<button data-v="${k}" class="nav-item w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900 ${k===view?'active':''}"><i data-lucide="${ic}" class="text-slate-400"></i>${l}</button>`).join('')}</div></div>`).join('')}</nav>
+  ${role==='teacher'?`<div class="m-3 p-4 rounded-xl bg-slate-50 border border-slate-200"><div class="text-xs text-slate-500">باقة مخصصة</div><div class="text-sm font-semibold mt-0.5">2,740 من 3,000 طالب</div><div class="mt-2">${progress(91)}</div></div>`:''}`;
+  $('#uchip').innerHTML=`${avatar(r.name,'w-9 h-9')}<div class="hidden md:block leading-tight"><div class="text-sm font-semibold">${r.name}</div><div class="text-xs text-slate-500">${r.sub}</div></div><button id="logout" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="خروج" title="خروج"><i data-lucide="log-out"></i></button>`;
+}
+function closeMenu(){$('#side').classList.add('translate-x-full');$('#ovl').hidden=true}
+function go(v){view=v;stI=0;renderSide();$('#main').innerHTML=(V[v]||(()=>''))();(A[v]||(()=>{}))();icons();closeMenu();window.scrollTo(0,0)}
+
+function showLogin(){
+  $('#app').hidden=true;$('#login').hidden=false;
+  $('#demoAcc').innerHTML=Object.entries(ROLES).map(([k,r])=>`<button type="button" data-acc="${k}" class="acc flex items-center gap-2.5 rounded-lg border border-slate-200 px-3 py-2.5 text-right hover:border-brand-500 hover:bg-brand-50 transition"><span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 grid place-items-center shrink-0"><i data-lucide="${r.icon}"></i></span><span class="leading-tight"><span class="block text-sm font-semibold">${r.label}</span><span class="block text-[11px] text-slate-400" dir="ltr">${r.email}</span></span></button>`).join('');
+  icons();
+}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-acc]');
+  if(a){const k=a.dataset.acc;$('#lgE').value=ROLES[k].email;$('#lgP').value='demo123';$('#lgErr').hidden=true;
+    document.querySelectorAll('.acc').forEach(b=>{b.classList.toggle('border-brand-500',b===a);b.classList.toggle('bg-brand-50',b===a)});return}
+  const n=e.target.closest('[data-v]');if(n){go(n.dataset.v);return}
+  if(e.target.closest('#logout')){showLogin();toast('تم تسجيل الخروج');return}
+  if(e.target.closest('#menuBtn')){$('#side').classList.remove('translate-x-full');$('#ovl').hidden=false;return}
+  if(e.target.closest('#ovl'))closeMenu();
+});
+$('#lgF').addEventListener('submit',e=>{e.preventDefault();
+  const k=Object.keys(ROLES).find(k=>ROLES[k].email===$('#lgE').value.trim())
+  if(!k||$('#lgP').value!=='demo123'){$('#lgErr').hidden=false;return}
+  role=k;$('#login').hidden=true;$('#app').hidden=false;go(ROLES[k].nav[0][1][0][0]);toast('أهلاً '+ROLES[k].name)});
+
+/* ================= VIEWS ================= */
+const V={},A={};
+
+/* ---- teacher ---- */
+V.dash=()=>pageHead('لوحة التحكم','ملخص منصتك لشهر أكتوبر 2026',btn('<i data-lucide="ticket"></i>توليد أكواد','data-v="codes"','sec')+btn('<i data-lucide="plus"></i>حصة جديدة','data-v="courses"'))+
+`<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+${stat('الطلاب النشطين','2,740','<i data-lucide="trending-up" style="width:14px;height:14px"></i> 312+ هذا الشهر','users')}
+${stat('إيرادات الشهر','212,400 ج','<i data-lucide="trending-up" style="width:14px;height:14px"></i> 20%+ عن سبتمبر','banknote')}
+${stat('متوسط آخر امتحان','78%','<i data-lucide="trending-down" style="width:14px;height:14px"></i> 3%- عن السابق','bar-chart-3',false)}
+${stat('ساعات المشاهدة','18,930','<i data-lucide="trending-up" style="width:14px;height:14px"></i> 11%+','play-circle')}</div>
+<div class="grid lg:grid-cols-3 gap-4 mt-4">
+<div class="lg:col-span-2">${cardH('الإيرادات الشهرية <span class="text-xs font-normal text-slate-400">بالألف جنيه</span>',areaChart([48,61,92,138,176,212],months,'k'))}</div>
+${cardH('تحتاج انتباهك',`<ul class="space-y-4 text-sm">
+${[['42 طالب لم يحلوا واجب حصة المعايرة','amber','واجب'],['18 سؤال جديد من الطلاب','brand','أسئلة'],['9 اشتراكات تنتهي خلال 3 أيام','red','تجديد'],['محاولة دخول من جهاز ثالث — عمر طارق','red','أمان']].map(x=>`<li class="flex items-start justify-between gap-3"><span class="text-slate-700">${x[0]}</span>${badge(x[2],x[1])}</li>`).join('')}</ul>`)}
+</div>
+<div class="grid lg:grid-cols-2 gap-4 mt-4">
+${cardH('الكورسات',`<div class="space-y-5">${[['كيمياء 3 ث — الترم الأول',1240,82],['كيمياء 2 ث — الترم الأول',860,64],['كيمياء 1 ث — التأسيس',640,45]].map(c=>`<div><div class="flex justify-between text-sm mb-2"><span class="font-medium">${c[0]}</span><span class="text-slate-500 num">${fmt(c[1])} طالب</span></div>${progress(c[2])}<div class="text-xs text-slate-400 mt-1">متوسط إكمال المحتوى ${c[2]}%</div></div>`).join('')}</div>`)}
+${cardH('آخر النشاطات',`<ul class="space-y-4 text-sm">${[['مريم خالد','حلت امتحان الباب الأول — 5/5','منذ 5 د'],['سنتر المعادي','تم استخدام 120 كود شحن','منذ 40 د'],['منة (مساعدة)','صححت 64 واجب مقالي','منذ ساعة'],['آدم وليد','اشترك في كورس 3 ث','منذ ساعتين']].map(x=>`<li class="flex items-center gap-3">${avatar(x[0])}<div class="flex-1 min-w-0"><span class="font-medium">${x[0]}</span> <span class="text-slate-500">${x[1]}</span></div><span class="text-xs text-slate-400 whitespace-nowrap">${x[2]}</span></li>`).join('')}</ul>`)}
+</div>`;
+
+const typeBadge=t=>t==='فيديو'?badge('فيديو','brand'):t==='PDF'?badge('PDF','amber'):badge('امتحان','green');
+V.courses=()=>pageHead('الكورسات والحصص','كيمياء 3 ث — الترم الأول، 1,240 طالب',btn('<i data-lucide="eye"></i>معاينة كطالب','data-v="s-home"','sec'))+
+`<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2 space-y-4">${D.chapters.map((ch,ci)=>card(`<div class="flex items-center justify-between px-5 py-4 border-b border-slate-100"><h3 class="font-semibold">${ch.t}</h3><span class="text-xs text-slate-400">${ch.lessons.length} عناصر</span></div>
+<ul class="divide-y divide-slate-100">${ch.lessons.map((l,li)=>`<li class="flex flex-wrap items-center gap-3 px-5 py-3 hover:bg-slate-50"><span class="w-6 text-xs text-slate-400 num">${li+1}</span>${typeBadge(l.type)}<span class="flex-1 min-w-0 text-sm font-medium">${esc(l.t)}</span><span class="text-xs text-slate-500">${l.dur}</span><span class="text-xs text-slate-400 num w-24 text-left">${fmt(l.views)} مشاهدة</span></li>`).join('')}</ul>`)).join('')}</div>
+<div>${cardH('إضافة حصة',`<form id="addL" class="space-y-4">${field('عنوان الحصة',inp('lt','مثال: ثابت الاتزان Kc','text','required'))}${field('الباب',`<select id="lc" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">${D.chapters.map((c,i)=>`<option value="${i}">${c.t}</option>`).join('')}</select>`)}${field('النوع',sel('ly',['فيديو','PDF','امتحان']))}${field('عدد مرات المشاهدة المسموحة',inp('lv','','number','value="3" min="1"'))}
+<label class="flex items-center gap-2 text-sm"><input type="checkbox" checked class="accent-brand-600"> واجب إجباري قبل الحصة التالية</label>
+<label class="flex items-center gap-2 text-sm"><input type="checkbox" checked class="accent-brand-600"> علامة مائية باسم الطالب</label>
+<button class="w-full rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold py-2.5">إضافة الحصة</button></form>`)}</div></div>`;
+A.courses=()=>{$('#addL').onsubmit=e=>{e.preventDefault();D.chapters[+$('#lc').value].lessons.push({t:$('#lt').value,type:$('#ly').value,dur:'جديدة',views:0});go('courses');toast('تمت إضافة الحصة')}};
+
+const lvlBadge=l=>badge(l,l==='سهل'?'green':l==='صعب'?'red':'amber');
+V.bank=()=>pageHead('بنك الأسئلة',`${D.bank.length} سؤال جاهز للاستخدام في أي امتحان`)+
+`<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2">${card(`<div class="p-4 border-b border-slate-100 flex gap-2">${inp('bq','ابحث في الأسئلة…')}<select id="bl" class="rounded-lg border border-slate-300 px-3 text-sm bg-white"><option value="">كل المستويات</option><option>سهل</option><option>متوسط</option><option>صعب</option></select></div><ul id="blist" class="divide-y divide-slate-100"></ul>`)}</div>
+<div>${cardH('سؤال جديد',`<form id="addQ" class="space-y-3">${field('نص السؤال',`<textarea id="qq" rows="3" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-brand-500"></textarea>`)}
+<div class="text-sm font-medium text-slate-700">الاختيارات <span class="font-normal text-slate-400">(علّم الصحيحة)</span></div>
+${[0,1,2,3].map(i=>`<label class="flex items-center gap-2"><input type="radio" name="qa" value="${i}" ${i?'':'checked'} class="accent-brand-600">${inp('qo'+i,'الاختيار '+(i+1),'text','required')}</label>`).join('')}
+${field('المستوى',sel('ql',['سهل','متوسط','صعب']))}<button class="w-full rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold py-2.5">حفظ السؤال</button></form>`)}</div></div>`;
+A.bank=()=>{const draw=()=>{const s=$('#bq').value,l=$('#bl').value;
+  $('#blist').innerHTML=D.bank.filter(b=>b.q.includes(s)&&(!l||b.lvl===l)).map((b,i)=>`<li class="p-5"><div class="flex justify-between gap-3"><p class="font-medium text-sm">${esc(b.q)}</p>${lvlBadge(b.lvl)}</div><div class="mt-3 grid sm:grid-cols-2 gap-2">${b.o.map((o,j)=>`<div class="text-sm rounded-lg px-3 py-1.5 ${j===b.a?'bg-emerald-50 text-emerald-700 font-medium':'bg-slate-50 text-slate-600'}">${esc(o)}</div>`).join('')}</div></li>`).join('')||'<li class="p-10 text-center text-sm text-slate-400">لا توجد أسئلة مطابقة</li>'};
+  $('#bq').oninput=draw;$('#bl').onchange=draw;draw();
+  $('#addQ').onsubmit=e=>{e.preventDefault();D.bank.unshift({q:$('#qq').value,o:[0,1,2,3].map(i=>$('#qo'+i).value),a:+document.querySelector('[name=qa]:checked').value,lvl:$('#ql').value});go('bank');toast('تم حفظ السؤال')}};
+
+V.exams=()=>pageHead('الامتحانات','امتحانات بوقت محدد وتصحيح تلقائي',btn('<i data-lucide="plus"></i>امتحان جديد','onclick="toast(\'اختار الأسئلة من بنك الأسئلة\')"'))+
+card(table(['الامتحان','الصف','الأسئلة','المدة','عدد من حل','المتوسط','الحالة'],[
+['شامل الباب الأول','3 ث',40,'60 د',986,'78%',badge('انتهى','green')],['كويز الشقوق الحامضية','3 ث',15,'20 د',812,'84%',badge('انتهى','green')],
+['واجب المعايرة','3 ث',10,'مفتوح',570,'71%',badge('جاري','amber')],['امتحان شهر أكتوبر','2 ث',30,'45 د','—','—',badge('مجدول 8 نوفمبر','brand')]]
+.map(r=>`<tr class="hover:bg-slate-50 cursor-pointer" data-v="exam-detail">${td(r[0]+' <span class="text-brand-600 text-xs">← التفاصيل</span>','font-medium')}${td(r[1])}${td(r[2],'num')}${td(r[3])}${td(r[4],'num')}${td(r[5],'num font-semibold')}${td(r[6])}</tr>`).join('')))+
+`<div class="grid lg:grid-cols-2 gap-4 mt-4">${cardH('توزيع درجات شامل الباب الأول',bars([22,58,141,302,463],['أقل من 50%','50–60%','60–75%','75–90%','90%+']))}
+${cardH('أصعب الأسئلة',`<ul class="space-y-4">${[['س17: عدد الإلكترونات المفردة في Fe³⁺',38],['س31: العامل الحفاز في صناعة النشادر',44],['س8: أعلى حالة تأكسد للمنجنيز',57]].map(q=>`<li><div class="flex justify-between text-sm mb-1.5"><span>${q[0]}</span><span class="font-semibold num ${q[1]<50?'text-rose-600':'text-amber-600'}">${q[1]}%</span></div><div class="h-2 rounded-full bg-slate-100"><div class="h-full rounded-full ${q[1]<50?'bg-rose-500':'bg-amber-500'}" style="width:${q[1]}%"></div></div></li>`).join('')}</ul><p class="text-xs text-slate-400 mt-4">النسبة = الطلاب اللي جاوبوا صح</p>`)}</div>`;
+
+V.students=()=>pageHead('الطلاب','كل طالب بكود ثابت وجهازين بحد أقصى',btn('<i data-lucide="download"></i>تصدير Excel','onclick="toast(\'التصدير متاح في النسخة الكاملة\')"','sec')+btn('<i data-lucide="user-plus"></i>إضافة طالب','onclick="toast(\'إضافة طالب متاحة في النسخة الكاملة\')"'))+
+card(`<div class="p-4 border-b border-slate-100 flex flex-wrap gap-2"><div class="flex-1 min-w-[180px]">${inp('sq','ابحث بالاسم أو الكود…')}</div><select id="sg" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"><option value="">كل الصفوف</option><option>1 ث</option><option>2 ث</option><option>3 ث</option></select><select id="sp" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"><option value="">كل الحالات</option><option value="1">مدفوع</option><option value="0">متأخر</option></select></div><div id="stb"></div>`);
+A.students=()=>{const draw=()=>{const q=$('#sq').value,g=$('#sg').value,p=$('#sp').value;
+  const rows=D.students.filter(s=>(s.name.includes(q)||String(s.id).includes(q))&&(!g||s.grade===g)&&(p===''||s.paid===!!+p));
+  $('#stb').innerHTML=rows.length?table(['الطالب','الصف','المجموعة','متوسط الدرجات','الحضور','الاشتراك',''],rows.map(s=>`<tr class="hover:bg-slate-50">${td(`<div class="flex items-center gap-3">${avatar(s.name)}<div><button data-sp="${s.id}" class="font-medium hover:text-brand-600 hover:underline">${s.name}</button><div class="text-xs text-slate-400 num">#${s.id}</div></div></div>`)}${td(s.grade)}${td(s.group,'text-slate-500')}${td(`<div class="flex items-center gap-2 w-28"><div class="flex-1 h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${s.avg>=85?'bg-emerald-500':s.avg>=65?'bg-amber-500':'bg-rose-500'}" style="width:${s.avg}%"></div></div><span class="num text-xs font-semibold">${s.avg}%</span></div>`)}${td(s.att+'%','num')}${td(s.paid?badge('مدفوع','green'):badge('متأخر','red'))}${td(`<button class="text-brand-600 text-sm font-medium hover:underline" onclick="toast('تم تجهيز رسالة واتساب لولي أمر ${s.name}')">راسل ولي الأمر</button>`)}</tr>`).join('')):'<div class="p-10 text-center text-sm text-slate-400">لا يوجد طلاب مطابقين</div>'};
+  ['#sq','#sg','#sp'].forEach(s=>$(s).oninput=draw);draw()};
+
+function qr(){let s=7,h='';for(let i=0;i<441;i++){s=(s*9301+49297)%233280;const r=Math.floor(i/21),c=i%21;
+  const inF=(a,b)=>a>=0&&a<7&&b>=0&&b<7&&(a===0||a===6||b===0||b===6||(a>1&&a<5&&b>1&&b<5));
+  const f=(r<7&&c<7)?inF(r,c):(r<7&&c>13)?inF(r,c-14):(r>13&&c<7)?inF(r-14,c):null;
+  const on=f!==null?f:(r===7||c===7||r===13&&c<8||c===13&&r<8)?false:s/233280>.5;h+=`<i style="background:${on?'#0f172a':'transparent'}"></i>`}
+  return `<div class="grid bg-white p-3 rounded-xl border border-slate-200 w-48 h-48" style="grid-template-columns:repeat(21,1fr)">${h}</div>`}
+let present=0;
+V.attendance=()=>pageHead('الحضور','حصة المعايرة، سنتر المعادي، الإثنين 2 نوفمبر')+
+`<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2">${card(`<div id="atb"></div>`)}</div>
+<div>${card(`<div class="p-6 flex flex-col items-center text-center gap-4"><h3 class="font-semibold">QR الحصة</h3>${qr()}<p class="text-xs text-slate-500">الكود بيتغير كل 30 ثانية عشان محدش يصوّره ويبعته</p><div><div class="text-3xl font-bold num" id="pc"></div><div class="text-xs text-slate-500">حاضر</div></div><button id="scan" class="w-full rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold py-2.5">محاكاة مسح طالب</button></div>`)}</div></div>`;
+A.attendance=()=>{present=0;const draw=()=>{$('#atb').innerHTML=table(['الطالب','الحالة','وقت الدخول'],D.students.map((s,i)=>`<tr>${td(`<div class="flex items-center gap-3">${avatar(s.name)}${s.name}</div>`)}${td(i<present?badge('حاضر','green'):badge('لم يحضر بعد','slate'))}${td(i<present?`6:${String(2+i*3).padStart(2,'0')} م`:'—','num text-slate-500')}</tr>`).join(''));$('#pc').textContent=`${present} / ${D.students.length}`};
+  draw();$('#scan').onclick=()=>{if(present<D.students.length){present++;draw();icons();toast('تم تسجيل حضور '+D.students[present-1].name)}else toast('كل الطلاب حضروا')}};
+
+function genCode(){const c='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<12;i++){s+=c[Math.floor(Math.random()*c.length)];if(i%4===3&&i<11)s+='-'}return s}
+V.codes=()=>pageHead('أكواد الشحن','اطبع أكواد وبيعها في السنتر، والطالب يشحن بيها محفظته')+
+`<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">${stat('أكواد مستخدمة','8,412','هذا الترم','check-circle')}${stat('أكواد متاحة','1,230','في 4 سناتر','ticket')}${stat('قيمة المستخدم','1.84 مليون ج','هذا الترم','banknote')}${stat('أكواد موقوفة','3','استخدام مشكوك فيه','shield-alert',false)}</div>
+<div class="grid lg:grid-cols-3 gap-4 mt-4"><div class="lg:col-span-2">${cardH('آخر دفعة',`<div id="codes" class="grid grid-cols-2 sm:grid-cols-3 gap-2"><div class="col-span-full py-10 text-center text-sm text-slate-400">ولّد دفعة أكواد من النموذج</div></div>`)}</div>
+<div>${cardH('توليد دفعة',`<form id="gen" class="space-y-4">${field('العدد',inp('cn','','number','value="12" min="1" max="60"'))}${field('القيمة',`<select id="cv" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"><option value="250">250 ج — كورس 3 ث شهري</option><option value="200">200 ج — كورس 2 ث</option><option value="50">50 ج — حصة منفردة</option></select>`)}${field('مخصصة لـ',sel('cd',['سنتر المعادي','سنتر مدينة نصر','البيع الأونلاين']))}<button class="w-full rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold py-2.5">توليد الأكواد</button></form>`)}</div></div>`;
+A.codes=()=>{$('#gen').onsubmit=e=>{e.preventDefault();const n=Math.min(60,+$('#cn').value||1),v=$('#cv').value;
+  $('#codes').innerHTML=Array.from({length:n},()=>`<div class="rounded-lg border border-dashed border-slate-300 p-3 text-center"><div class="font-mono text-sm font-semibold" dir="ltr">${genCode()}</div><div class="text-xs text-slate-400 mt-1">${v} ج</div></div>`).join('');toast(`تم توليد ${n} كود`)}};
+
+V.assistants=()=>pageHead('المساعدين','كل مساعد يشوف بس اللي تسمحله بيه',btn('<i data-lucide="user-plus"></i>دعوة مساعد','onclick="toast(\'الدعوة بتتبعت SMS في النسخة الكاملة\')"'))+
+card(table(['المساعد','تصحيح الواجبات','الرد على الأسئلة','الحضور','الأكواد والفلوس','آخر نشاط'],[['منة الله سعيد',1,1,1,0,'منذ 10 د'],['محمود رأفت',1,0,1,0,'منذ ساعة'],['سارة عصام',0,1,0,0,'أمس']].map(a=>`<tr>${td(`<div class="flex items-center gap-3">${avatar(a[0])}<span class="font-medium">${a[0]}</span></div>`)}${a.slice(1,5).map(x=>td(`<input type="checkbox" ${x?'checked':''} class="w-4 h-4 accent-brand-600" aria-label="صلاحية">`)).join('')}${td(a[5],'text-slate-500')}</tr>`).join('')));
+
+/* ---- student ---- */
+const allLessons=()=>D.chapters.flatMap(c=>c.lessons);
+V['s-home']=()=>pageHead('أهلاً يا يوسف 👋','عندك واجب المعايرة لازم يتحل قبل الخميس',btn('<i data-lucide="play"></i>كمّل الحصة','data-v="s-lesson"'))+
+`<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">${stat('رصيد المحفظة','120 ج','اشحن بكود أو أونلاين','wallet')}${stat('ترتيبك','#3','من 1,240 طالب','trophy')}${stat('متوسط درجاتك','94%','4%+ عن الشهر اللي فات','bar-chart-3')}${stat('أيام متتالية','17 يوم','كمّل كده!','flame')}</div>
+<div class="grid lg:grid-cols-3 gap-4 mt-4"><div class="lg:col-span-2">${card(`<div class="px-5 py-4 border-b border-slate-100"><div class="flex justify-between items-center"><h3 class="font-semibold">كيمياء 3 ث — الترم الأول</h3><span class="text-sm text-slate-500 num">5 من 7</span></div><div class="mt-3">${progress(71)}</div></div>
+<ul class="divide-y divide-slate-100">${allLessons().map((l,i)=>`<li class="flex items-center gap-3 px-5 py-3">${l.done?'<span class="w-7 h-7 rounded-full bg-emerald-50 text-emerald-600 grid place-items-center"><i data-lucide="check" style="width:15px;height:15px"></i></span>':i===5?'<span class="w-7 h-7 rounded-full bg-brand-600 text-white grid place-items-center"><i data-lucide="play" style="width:13px;height:13px"></i></span>':'<span class="w-7 h-7 rounded-full bg-slate-100 text-slate-400 grid place-items-center"><i data-lucide="lock" style="width:13px;height:13px"></i></span>'}
+<span class="flex-1 text-sm ${!l.done&&i!==5?'text-slate-400':'font-medium'}">${l.t}</span>${i===5?btn('كمّل','data-v="s-lesson"'):typeBadge(l.type)}</li>`).join('')}</ul>`)}</div>
+<div class="space-y-4">${cardH('المواعيد القادمة',`<ul class="space-y-4 text-sm">${[['واجب المعايرة','باقي يومين','red'],['حصة لايف: الاتزان الكيميائي','الخميس 7 م','brand'],['امتحان الشهر','15 نوفمبر','amber']].map(x=>`<li class="flex justify-between gap-2"><span>${x[0]}</span>${badge(x[1],x[2])}</li>`).join('')}</ul>`)}
+${cardH('إعلان من المستر',`<div class="flex gap-3">${avatar('أحمد')}<p class="text-sm text-slate-600 leading-relaxed">نتايج الشامل نزلت. اللي أقل من 60% يحضر حصة المراجعة يوم السبت.</p></div>`)}</div></div>`;
+
+V['s-lesson']=()=>pageHead('التحليل الكمي — المعايرة','الباب الثاني، مشاهدة 1 من 3 مسموحة')+
+`<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2 space-y-4">
+<div id="pl" class="relative aspect-video max-w-full rounded-xl overflow-hidden bg-slate-900 grid place-items-center">
+  <div class="text-center text-slate-200 space-y-2" dir="ltr"><div class="text-xl sm:text-3xl font-semibold">NaOH + HCl → NaCl + H₂O</div><div class="text-sm sm:text-lg text-slate-400">M₁V₁ / n₁ = M₂V₂ / n₂</div></div>
+  <button id="ppBig" type="button" class="absolute inset-0 m-auto w-16 h-16 rounded-full bg-white/95 text-slate-900 grid place-items-center shadow-xl hover:scale-110 transition" aria-label="تشغيل الحصة"><i data-lucide="play" style="width:26px;height:26px"></i></button>
+  <div id="wm" class="wm absolute text-xs text-white/30 pointer-events-none" dir="ltr">Youssef، 10231</div>
+  <div class="absolute bottom-0 inset-x-0 p-3 flex items-center gap-3 bg-gradient-to-t from-black/70 to-transparent">
+    <button id="pp" class="text-white p-2" aria-label="تشغيل"><i data-lucide="play"></i></button>
+    <div class="flex-1 h-1.5 rounded-full bg-white/20"><div id="pg" class="h-full rounded-full bg-brand-500" style="width:0"></div></div>
+    <span id="tm" class="text-xs text-white/80 num" dir="ltr">00:00 / 1:28:30</span></div></div>
+${cardH('أسئلة على الحصة',`<ul id="qs" class="space-y-4"><li class="flex gap-3">${avatar('مريم')}<div class="text-sm"><span class="font-medium">مريم خالد</span><p class="text-slate-600">ليه بنقسم على عدد المولات في المعادلة؟</p><div class="mt-2 rounded-lg bg-brand-50 p-3 text-slate-700"><span class="font-medium text-brand-700">رد المستر:</span> عشان نسبة التفاعل مش دايمًا 1:1، فلازم نراعي المعاملات.</div></div></li></ul>
+<form id="askF" class="flex gap-2 mt-4">${inp('ask','اكتب سؤالك…','text','required')}<button class="rounded-lg bg-brand-600 text-white text-sm font-semibold px-4">إرسال</button></form>`)}</div>
+<div class="space-y-4">${cardH('محتويات الحصة',`<ul class="space-y-3 text-sm">${[['00:00','مقدمة عن المعايرة'],['14:20','الأدلة وألوانها'],['37:05','قانون المعايرة'],['58:40','حل مسائل امتحانات سابقة']].map(x=>`<li class="flex gap-3"><span class="text-brand-600 num font-medium" dir="ltr">${x[0]}</span>${x[1]}</li>`).join('')}</ul>`)}
+${cardH('الملفات',`<div class="flex items-center gap-3 text-sm"><span class="w-9 h-9 rounded-lg bg-rose-50 text-rose-600 grid place-items-center"><i data-lucide="file-text"></i></span><div class="flex-1">مذكرة الحصة.pdf<div class="text-xs text-slate-400">2.4 MB</div></div></div>`)}
+<div class="rounded-xl bg-brand-600 text-white p-5"><div class="font-semibold">حل الواجب عشان تفتح الحصة الجاية</div><p class="text-sm text-brand-100 mt-1">10 أسئلة، 20 دقيقة</p><button data-v="s-exam" class="mt-4 w-full rounded-lg bg-white text-brand-700 text-sm font-semibold py-2.5">ابدأ الواجب</button></div></div></div>`;
+A['s-lesson']=()=>{let t=0,on=false,iv;
+  const mv=()=>{const w=$('#wm');if(!w)return false;w.style.top=(10+Math.random()*65)+'%';w.style.left=(5+Math.random()*65)+'%';return true};mv();const wi=setInterval(()=>{if(!mv())clearInterval(wi)},3000);
+  $('#ppBig').onclick=()=>{$('#ppBig').hidden=true;$('#pp').click()};
+  $('#pp').onclick=()=>{on=!on;$('#ppBig').hidden=true;$('#pp').innerHTML=`<i data-lucide="${on?'pause':'play'}"></i>`;icons();clearInterval(iv);
+    if(on)iv=setInterval(()=>{if(!$('#pg'))return clearInterval(iv);t=Math.min(5310,t+30);$('#pg').style.width=(t/5310*100)+'%';$('#tm').textContent=`${String(Math.floor(t/60)).padStart(2,'0')}:${String(t%60).padStart(2,'0')} / 1:28:30`},200)};
+  $('#askF').onsubmit=e=>{e.preventDefault();$('#qs').insertAdjacentHTML('beforeend',`<li class="flex gap-3">${avatar('يوسف')}<div class="text-sm"><span class="font-medium">أنت</span> ${badge('في انتظار الرد','amber')}<p class="text-slate-600">${esc($('#ask').value)}</p></div></li>`);$('#ask').value='';toast('تم إرسال سؤالك')}};
+
+let exT;
+V['s-exam']=()=>pageHead('امتحان الباب الأول','العناصر الانتقالية، '+D.bank.length+' أسئلة، محاولة واحدة',`<div class="flex items-center gap-2 rounded-lg bg-white border border-slate-200 px-4 py-2"><i data-lucide="timer" class="text-rose-500"></i><span id="timer" class="font-bold num text-rose-600">10:00</span></div>`)+
+`<form id="exF" class="space-y-4 max-w-3xl">${D.bank.map((b,i)=>card(`<div class="p-5"><div class="text-xs text-slate-400 mb-1">سؤال ${i+1} من ${D.bank.length}</div><p class="font-semibold">${esc(b.q)}</p><div class="mt-4 grid sm:grid-cols-2 gap-2">${b.o.map((o,j)=>`<label class="opt flex items-center gap-3 rounded-lg border border-slate-200 px-4 py-3 cursor-pointer hover:bg-slate-50 text-sm" data-q="${i}" data-o="${j}"><input type="radio" name="q${i}" value="${j}" class="accent-brand-600">${esc(o)}</label>`).join('')}</div></div>`)).join('')}
+<div id="res"></div><button id="exSub" class="rounded-lg bg-brand-600 hover:bg-brand-700 text-white font-semibold px-6 py-2.5">تسليم الامتحان</button></form>`;
+A['s-exam']=()=>{let s=600;clearInterval(exT);exT=setInterval(()=>{const el=$('#timer');if(!el)return clearInterval(exT);s--;el.textContent=`${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;if(s<=0){clearInterval(exT);$('#exF').requestSubmit()}},1000);
+  $('#exF').onsubmit=e=>{e.preventDefault();clearInterval(exT);let sc=0;
+    D.bank.forEach((b,i)=>{const c=document.querySelector(`[name=q${i}]:checked`);if(c&&+c.value===b.a)sc++;
+      document.querySelectorAll(`[data-q="${i}"]`).forEach(l=>{const j=+l.dataset.o;l.classList.remove('hover:bg-slate-50');
+        if(j===b.a)l.className+=' !border-emerald-500 !bg-emerald-50';else if(c&&+c.value===j)l.className+=' !border-rose-500 !bg-rose-50';l.querySelector('input').disabled=true})});
+    const p=Math.round(sc/D.bank.length*100);$('#exSub').hidden=true;
+    $('#res').innerHTML=card(`<div class="p-6 flex flex-wrap items-center gap-6"><div class="w-20 h-20 rounded-full grid place-items-center text-xl font-bold num ${p>=60?'bg-emerald-50 text-emerald-600':'bg-rose-50 text-rose-600'}">${p}%</div><div class="flex-1"><div class="font-bold text-lg">${sc} من ${D.bank.length}</div><p class="text-sm text-slate-500">${p>=60?'ممتاز! اتفتحت لك الحصة الجاية.':'راجع الباب الأول وجرب امتحان المراجعة.'} الإجابات الصحيحة باللون الأخضر.</p></div>${btn('لوحة الشرف','type="button" data-v="s-rank"','sec')}</div>`);
+    $('#res').scrollIntoView({behavior:'smooth',block:'center'})}};
+
+V['s-rank']=()=>{const list=[...D.students].filter(s=>s.grade==='3 ث').sort((a,b)=>b.avg-a.avg);return pageHead('لوحة الشرف','امتحان الباب الأول، 3 ث')+
+`<div class="grid sm:grid-cols-3 gap-4 mb-4">${list.slice(0,3).map((s,i)=>card(`<div class="p-6 text-center"><div class="mx-auto w-10 h-10 rounded-full grid place-items-center font-bold ${['bg-amber-100 text-amber-700','bg-slate-200 text-slate-700','bg-orange-100 text-orange-700'][i]}">${i+1}</div><div class="mt-3 font-semibold">${s.name}</div><div class="text-2xl font-bold num mt-1">${s.avg}%</div></div>`,s.id===10231?'ring-2 ring-brand-500':'')).join('')}</div>`+
+card(`<ul class="divide-y divide-slate-100">${list.map((s,i)=>`<li class="flex items-center gap-4 px-5 py-3 ${s.id===10231?'bg-brand-50':''}"><span class="w-6 text-sm text-slate-400 num">${i+1}</span>${avatar(s.name)}<span class="flex-1 text-sm font-medium">${s.name}${s.id===10231?' (أنت)':''}</span><span class="num font-semibold">${s.avg}%</span></li>`).join('')}</ul>`)};
+
+V['s-wallet']=()=>pageHead('المحفظة','اشحن بكود من السنتر أو ادفع أونلاين')+
+`<div class="grid lg:grid-cols-2 gap-4"><div class="space-y-4"><div class="rounded-xl bg-slate-900 text-white p-6"><div class="text-sm text-slate-400">رصيدك الحالي</div><div id="bal" class="text-4xl font-bold num mt-2">120 ج</div><div class="text-xs text-slate-400 mt-4">الاشتراك الجاي: 250 ج يوم 1 ديسمبر</div></div>
+${cardH('شحن بكود',`<form id="rc" class="flex gap-2">${inp('rcc','XXXX-XXXX-XXXX','text','dir="ltr" required')}<button class="rounded-lg bg-brand-600 text-white text-sm font-semibold px-4 whitespace-nowrap">شحن</button></form><div class="flex flex-wrap gap-2 mt-4">${['فودافون كاش','فوري','إنستاباي','كارت بنكي'].map(x=>`<span class="text-xs rounded-md border border-slate-200 px-2.5 py-1 text-slate-600">${x}</span>`).join('')}</div>`)}</div>
+${cardH('العمليات',`<ul class="divide-y divide-slate-100 -my-2">${[['اشتراك كيمياء 3 ث — نوفمبر','1 نوفمبر','-250'],['شحن كود — سنتر المعادي','30 أكتوبر','+250'],['شحن فودافون كاش','12 أكتوبر','+120']].map(x=>`<li class="flex items-center justify-between py-3 text-sm"><div><div class="font-medium">${x[0]}</div><div class="text-xs text-slate-400">${x[1]}</div></div><span class="num font-semibold ${x[2][0]==='+'?'text-emerald-600':'text-rose-600'}" dir="ltr">${x[2]} ج</span></li>`).join('')}</ul>`)}</div>`;
+A['s-wallet']=()=>{let b=120;$('#rc').onsubmit=e=>{e.preventDefault();b+=250;$('#bal').textContent=fmt(b)+' ج';$('#rcc').value='';toast('تم شحن 250 ج')}};
+
+/* ---- parent ---- */
+V['p-home']=()=>pageHead('متابعة يوسف محمد','كيمياء 3 ث، أ/ أحمد سامي')+
+`<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">${stat('الحضور','96%','حضر 24 من 25 حصة','calendar-check')}${stat('متوسط الدرجات','94%','الترتيب #3 من 1,240','bar-chart-3')}${stat('الواجبات','16 / 17','واجب المعايرة متبقي','clipboard-list',false)}${stat('الاشتراك','مدفوع','لحد 30 نوفمبر','badge-check')}</div>
+<div class="grid lg:grid-cols-2 gap-4 mt-4">${cardH('درجات الامتحانات',bars([88,92,85,96,97],['كويز 1','كويز 2','شهر سبتمبر','كويز 3','شامل ب1']))}
+${cardH('رسائل واتساب اللي وصلتك',`<ul class="space-y-4 text-sm">${[['يوسف حضر حصة المعايرة في سنتر المعادي — 6:02 م','2 نوفمبر'],['نتيجة الامتحان الشامل: 5 من 5','31 أكتوبر'],['تذكير: واجب المعايرة لسه ما اتحلش','1 نوفمبر']].map(x=>`<li class="flex gap-3"><span class="w-8 h-8 rounded-full bg-emerald-50 text-emerald-600 grid place-items-center shrink-0"><i data-lucide="message-circle" style="width:15px;height:15px"></i></span><div class="flex-1">${x[0]}<div class="text-xs text-slate-400">${x[1]}</div></div></li>`).join('')}</ul>`)}</div>`;
+
+/* ---- admin ---- */
+V['a-home']=()=>pageHead('نظرة عامة','كل المدرسين والسناتر المشتركين في حصّة')+
+`<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">${stat('مدرسين مشتركين','186','14+ هذا الشهر','building-2')}${stat('إجمالي الطلاب','41,200','9%+','users')}${stat('الإيراد الشهري المتكرر','312,000 ج','12%+','banknote')}${stat('نسبة الإلغاء','2.1%','0.4%- تحسن','user-minus')}</div>
+<div class="grid lg:grid-cols-3 gap-4 mt-4"><div class="lg:col-span-2">${cardH('الإيراد الشهري المتكرر <span class="text-xs font-normal text-slate-400">بالألف جنيه</span>',areaChart([156,185,214,244,278,312],months,'k'))}</div>
+${cardH('توزيع الباقات',`<div class="space-y-5">${[['Starter',72],['Pro',87],['Center',25],['مخصصة',2]].map(p=>`<div><div class="flex justify-between text-sm mb-1.5"><span class="font-medium">${p[0]}</span><span class="num text-slate-500">${p[1]} مدرس</span></div>${progress(p[1]/186*100)}</div>`).join('')}</div>`)}</div>`;
+V['a-tenants']=()=>pageHead('المدرسين المشتركين','كل مدرس على دومين فرعي بشعاره وألوانه',btn('<i data-lucide="plus"></i>إضافة مدرس','onclick="toast(\'متاح في النسخة الكاملة\')"'))+
+card(table(['المدرس / السنتر','الدومين','المادة','الباقة','الطلاب','الاشتراك الشهري','الحالة'],D.tenants.map(t=>`<tr class="hover:bg-slate-50">${td(`<div class="flex items-center gap-3">${avatar(t.name)}<span class="font-medium">${t.name}</span></div>`)}${td(`<span dir="ltr" class="text-slate-500">${t.sub}.hessa.app</span>`)}${td(t.subj)}${td(badge(t.plan,'brand'))}${td(fmt(t.st),'num')}${td(fmt(t.mrr)+' ج','num')}${td(badge(t.status,t.status==='نشط'?'green':t.status==='تجربة'?'amber':'red'))}</tr>`).join('')));
+V['a-plans']=()=>pageHead('الباقات','أسعار شهرية للمدرس')+
+`<div class="grid md:grid-cols-3 gap-4">${[['Basic','1,500','حتى 500 طالب',['كورسات وامتحانات','أكواد شحن','دومين فرعي']],['Pro','4,500','حتى 3,000 طالب',['كل مميزات Basic','علامة مائية وحماية الأجهزة','5 مساعدين','واتساب لولي الأمر']],['Center','9,000','عدد طلاب مفتوح',['كل مميزات Pro','أكتر من مدرس','دومين خاص وتطبيق موبايل','تقارير متقدمة']]].map((p,i)=>`<div class="bg-white rounded-xl p-6 ${i===1?'ring-2 ring-brand-600':'border border-slate-200'}"><div class="flex justify-between items-center"><h3 class="font-bold text-lg">${p[0]}</h3>${i===1?badge('الأكثر طلبًا','brand'):''}</div><div class="mt-4"><span class="text-3xl font-bold num">${p[1]}</span> <span class="text-slate-500 text-sm">ج / شهر</span></div><div class="text-sm text-slate-500 mt-1">${p[2]}</div>
+<ul class="mt-6 space-y-3 text-sm">${p[3].map(f=>`<li class="flex items-center gap-2"><i data-lucide="check" class="text-brand-600" style="width:16px;height:16px"></i>${f}</li>`).join('')}</ul></div>`).join('')}</div>`;
+
+/* =====================================================================
+   EXTENSIONS: landing, checkout, register, detail pages, comms, money
+   ===================================================================== */
+const gutter='padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))';
+const banner=(title,sub,act='',grad='bg-brand-700')=>`<div class="relative overflow-hidden rounded-2xl board text-white p-6 sm:p-9 mb-6"><div class="relative flex flex-wrap items-center justify-between gap-4"><div><h1 class="text-3xl sm:text-4xl">${title}</h1><p class="text-white/80 mt-1">${sub}</p></div><div class="flex flex-wrap gap-2">${act}</div></div></div>`;
+const wbtn=(label,attrs='',solid=true)=>`<button ${attrs} class="inline-flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-semibold transition ${solid?'bg-white text-brand-700 hover:bg-brand-50':'bg-white/15 text-white ring-1 ring-white/30 hover:bg-white/25'}">${label}</button>`;
+const toggle=(on=true)=>`<label class="relative inline-flex cursor-pointer shrink-0"><input type="checkbox" class="sr-only peer" ${on?'checked':''}><span class="w-11 h-6 bg-slate-200 rounded-full peer-checked:bg-brand-600 transition after:content-[''] after:absolute after:top-1 after:right-1 after:w-4 after:h-4 after:bg-white after:rounded-full after:shadow after:transition peer-checked:after:-translate-x-5"></span></label>`;
+const donut=(parts)=>{let acc=0;const stops=parts.map(p=>{const s=`${p[2]} ${acc}% ${acc+p[1]}%`;acc+=p[1];return s}).join(',');
+  return `<div class="flex flex-wrap items-center gap-6"><div class="relative w-36 h-36 rounded-full shrink-0" style="background:conic-gradient(${stops})"><div class="absolute inset-5 bg-white rounded-full grid place-items-center text-center"><div><div class="text-lg font-bold num">${parts.reduce((a,p)=>a+p[1],0)}%</div><div class="text-[11px] text-slate-400">الإجمالي</div></div></div></div><ul class="space-y-2 text-sm flex-1 min-w-[140px]">${parts.map(p=>`<li class="flex items-center gap-2"><span class="w-3 h-3 rounded-sm" style="background:${p[2]}"></span><span class="flex-1">${p[0]}</span><span class="num font-semibold">${p[1]}%</span></li>`).join('')}</ul></div>`};
+let mdPrev=null;function openModal(html){if($('#modal').hidden)mdPrev=document.activeElement;const b=$('#modalBox');b.innerHTML=html;b.setAttribute('role','dialog');b.setAttribute('aria-modal','true');const h=b.querySelector('h2,h3');if(h){h.id='mdTitle';b.setAttribute('aria-labelledby','mdTitle')}else b.setAttribute('aria-label','نافذة');$('#modal').hidden=false;icons();const f=b.querySelector('input,select,textarea,button:not([data-close])')||b.querySelector('button');if(f)f.focus({preventScroll:true})}
+function closeModal(){$('#modal').hidden=true;if(mdPrev&&document.contains(mdPrev))mdPrev.focus({preventScroll:true});mdPrev=null}
+document.addEventListener('keydown',e=>{const md=$('#modal');if(md.hidden)return;if(e.key==='Escape'){closeModal();return}
+  if(e.key==='Tab'){const f=[...$('#modalBox').querySelectorAll('a[href],button,input,select,textarea')].filter(x=>!x.disabled&&x.offsetParent);if(!f.length)return;const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
+function a11y(){document.querySelectorAll('input:not([type=hidden]),select,textarea').forEach(i=>{if(i.getAttribute('aria-label')||i.closest('label')||(i.id&&document.querySelector('label[for="'+i.id+'"]')))return;const near=i.closest('div')&&i.closest('div').previousElementSibling;const t=i.placeholder||(near&&near.textContent.trim().slice(0,40))||(i.tagName==='SELECT'&&i.options[0]?i.options[0].textContent:'')||'حقل إدخال';i.setAttribute('aria-label',t)});
+  document.querySelectorAll('.animate-pulse').forEach(x=>x.setAttribute('aria-hidden','true'))}
+document.documentElement.lang='ar';document.documentElement.dir='rtl';
+
+const COURSES=[
+  {id:'c3',title:'كيمياء 3 ث — الترم الأول',grade:'3 ث',price:250,per:'شهريًا',lessons:25,hours:42,students:1240,rating:4.9,grad:'bg-brand-600',f:'Fe³⁺',tag:'الأكثر مبيعًا'},
+  {id:'r3',title:'المراجعة النهائية 3 ث',grade:'3 ث',price:400,per:'مرة واحدة',lessons:12,hours:20,students:980,rating:5.0,grad:'bg-rose-600',f:'Kc',tag:'جديد'},
+  {id:'c2',title:'كيمياء 2 ث — الترم الأول',grade:'2 ث',price:200,per:'شهريًا',lessons:22,hours:36,students:860,rating:4.8,grad:'bg-emerald-700',f:'NaCl',tag:''},
+  {id:'c1',title:'كيمياء 1 ث — التأسيس',grade:'1 ث',price:150,per:'شهريًا',lessons:18,hours:28,students:640,rating:4.8,grad:'bg-amber-500',f:'H₂O',tag:''},
+];
+const thumb=(c,h='h-40')=>`<div class="relative ${h} ${c.grad} overflow-hidden"><div class="absolute right-4 top-4 w-14 h-14 rounded-lg bg-white/15 ring-1 ring-white/30 grid place-items-center text-white font-bold" dir="ltr">${c.f}</div><div class="absolute left-4 bottom-4 text-white/90 text-xs font-medium">${c.grade}</div>${c.tag?`<span class="absolute left-4 top-4 bg-white text-slate-800 text-[11px] font-bold px-2 py-0.5 rounded-full">${c.tag}</span>`:''}</div>`;
+const courseCard=(c,cta='data-course')=>`<div class="bg-white rounded-2xl border border-slate-200 overflow-hidden hover:shadow-xl hover:-translate-y-1 transition">${thumb(c)}<div class="p-5"><h3 class="font-bold">${c.title}</h3><div class="flex items-center gap-3 text-xs text-slate-500 mt-2"><span class="flex items-center gap-1"><i data-lucide="play-circle" style="width:14px;height:14px"></i>${c.lessons} حصة</span><span class="flex items-center gap-1"><i data-lucide="clock" style="width:14px;height:14px"></i>${c.hours} ساعة</span><span class="flex items-center gap-1 text-amber-500"><i data-lucide="star" style="width:14px;height:14px;fill:currentColor"></i>${c.rating}</span></div><div class="flex items-center justify-between mt-4"><div><span class="text-xl font-bold num">${c.price}</span> <span class="text-xs text-slate-500">ج ${c.per}</span></div><button ${cta}="${c.id}" class="rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold px-4 py-2">التفاصيل</button></div></div></div>`;
+
+/* ---------- LANDING ---------- */
+function landNav(){return `<header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-100"><div class="max-w-6xl mx-auto h-16 flex items-center gap-6" style="${gutter}">
+<button data-go-landing class="flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-brand-600 text-white grid place-items-center font-bold">ح</span><span class="text-right leading-tight"><span class="block font-bold">أ/ أحمد سامي</span><span class="block text-[11px] text-slate-500">كيمياء الثانوية العامة</span></span></button>
+<nav class="hidden md:flex gap-6 text-sm text-slate-600 mr-6"><button data-saas class="font-semibold text-brand-600">للمدرسين</button><a href="#l-courses" class="hover:text-brand-600">الكورسات</a><a href="#l-features" class="hover:text-brand-600">ليه معانا</a><a href="#l-reviews" class="hover:text-brand-600">آراء الطلاب</a><a href="#l-centers" class="hover:text-brand-600">السناتر</a></nav>
+<div class="mr-auto flex gap-2"><button data-login class="rounded-lg px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100">دخول</button><button data-register class="rounded-lg px-4 py-2 text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700">حساب جديد</button></div></div></header>`}
+function renderLanding(){
+  $('#landing').innerHTML=landNav()+`
+<section><div class="max-w-6xl mx-auto py-10 lg:py-14" style="${gutter}">
+<div class="board p-7 sm:p-12 lg:p-16">
+<div class="flex justify-between gap-4 chalk text-lg sm:text-xl" style="opacity:.85"><span>حصة النهارده: المعايرة</span><span class="num" dir="ltr">11 / 11 / 2026</span></div>
+<span class="chalk-rule mt-3"></span>
+<h1 class="text-5xl sm:text-6xl lg:text-7xl mt-8">الكيمياء مش حفظ.<br>هتفهمها وتقفلها.</h1>
+<div class="chalk-y text-2xl sm:text-3xl font-semibold mt-8" dir="ltr" style="text-align:right">M₁V₁ = M₂V₂</div>
+</div>
+<div class="mt-8 grid lg:grid-cols-[1fr_auto] gap-6 lg:items-end"><div><p class="text-lg text-slate-700 max-w-xl">شرح بالتفصيل، واجب بعد كل حصة، امتحانات بتصحيح فوري، ومتابعة أسبوعية لولي الأمر. أونلاين أو في السنتر.</p>
+<p class="mt-3 text-sm text-slate-600 max-w-xl">أ/ أحمد سامي درّس لأكتر من 12,000 طالب من 2018. تقييم طلابه 4.9 من 5، و87% منهم قفلوا الكيمياء في 2026.</p></div>
+<div><div class="flex flex-wrap gap-3"><button data-register class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold px-6 py-3">ابدأ دلوقتي مجانًا</button><a href="#l-courses" class="rounded-xl bg-white ring-1 ring-slate-300 font-semibold px-6 py-3 hover:bg-slate-50">شوف الكورسات</a></div>
+<div class="mt-3 flex items-center gap-2 text-sm text-slate-700"><span class="w-2 h-2 rounded-full bg-emerald-600"></span>الحجز مفتوح لترم نوفمبر</div></div></div>
+</div></section>
+
+<section id="l-courses" class="max-w-6xl mx-auto py-20" style="${gutter}"><div class="flex flex-wrap items-end justify-between gap-4 mb-10"><div><span class="text-sm font-semibold text-brand-600">الكورسات</span><h2 class="text-3xl font-bold mt-1">اختار كورس سنتك</h2></div><div class="flex gap-2 text-sm">${['الكل','3 ث','2 ث','1 ث'].map((x,i)=>`<button data-lfilter="${x}" class="lf rounded-full px-4 py-1.5 ${i?'bg-white ring-1 ring-slate-200':'bg-slate-900 text-white'}">${x}</button>`).join('')}</div></div>
+<div id="lgrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">${COURSES.map(c=>courseCard(c)).join('')}</div></section>
+
+<section id="l-features" class="bg-slate-900 text-white py-20"><div class="max-w-6xl mx-auto" style="${gutter}"><div class="max-w-2xl"><span class="text-sm font-semibold text-amber-300">ليه معانا</span><h2 class="text-3xl font-bold mt-1">كل اللي محتاجه عشان تقفل الكيمياء</h2></div>
+<div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mt-10">${[['play-circle','شرح فيديو بجودة عالية','كل حصة مقسمة لأجزاء، وتقدر تعيد أي جزء لحد 3 مرات.','bg-brand-500'],['file-check','امتحانات بعد كل حصة','تصحيح فوري، وإجابات نموذجية، وترتيبك بين زمايلك.','bg-emerald-500'],['message-circle','اسأل في أي وقت','اسأل على أي حصة، والمستر أو المساعدين بيردوا خلال ساعات.','bg-amber-500'],['video','حصص لايف أسبوعية','حل مسائل لايف ومراجعات قبل الامتحانات.','bg-rose-500'],['users','متابعة ولي الأمر','تقرير واتساب بعد كل حصة وامتحان.','bg-sky-500'],['map-pin','أونلاين أو في السنتر','4 سناتر في القاهرة، والحضور بـ QR.','bg-sky-500']].map(f=>`<div class="rounded-2xl bg-white/5 ring-1 ring-white/10 p-6 hover:bg-white/10 transition"><span class="w-12 h-12 rounded-xl ${f[3]} grid place-items-center"><i data-lucide="${f[0]}"></i></span><h3 class="font-bold mt-4">${f[1]}</h3><p class="text-sm text-slate-400 mt-2 leading-relaxed">${f[2]}</p></div>`).join('')}</div></div></section>
+
+<section class="max-w-6xl mx-auto py-20" style="${gutter}"><div class="text-center max-w-xl mx-auto"><span class="text-sm font-semibold text-brand-600">إزاي تبدأ</span><h2 class="text-3xl font-bold mt-1">3 خطوات وتبدأ أول حصة</h2></div>
+<div class="grid md:grid-cols-3 gap-6 mt-12">${[['user-plus','اعمل حساب','بالاسم ورقم الموبايل ورقم ولي الأمر.'],['wallet','اشحن واشترك','بكود من السنتر أو فودافون كاش أو فوري.'],['graduation-cap','ابدأ المذاكرة','الحصص والواجبات بتفتح بالترتيب.']].map((s,i)=>`<div class="text-center"><div class="relative mx-auto w-16 h-16 rounded-2xl bg-brand-50 text-brand-600 grid place-items-center"><i data-lucide="${s[0]}" style="width:26px;height:26px"></i><span class="absolute -top-2 -left-2 w-7 h-7 rounded-full bg-slate-900 text-white text-xs font-bold grid place-items-center">${i+1}</span></div><h3 class="font-bold mt-4">${s[1]}</h3><p class="text-sm text-slate-500 mt-1">${s[2]}</p></div>`).join('')}</div></section>
+
+<section id="l-reviews" class="bg-brand-50 py-20"><div class="max-w-6xl mx-auto" style="${gutter}"><div class="text-center"><span class="text-sm font-semibold text-brand-600">آراء الطلاب</span><h2 class="text-3xl font-bold mt-1">نتايج دفعة 2026</h2></div>
+<div class="grid md:grid-cols-3 gap-5 mt-10">${[['ملك أحمد','58.5 من 60','كنت بخاف من التحليل الكيميائي، بعد حصص المعايرة بقت أسهل جزء عندي.'],['زياد حسام','60 من 60','الامتحانات بعد كل حصة هي اللي فرقت معايا، كنت بعرف غلطي على طول.'],['فرح السيد','57 من 60','المتابعة مع ماما على الواتساب خلتني ملتزمة بالواجبات طول السنة.']].map(r=>`<div class="bg-white rounded-2xl p-6 ring-1 ring-slate-100 shadow-sm"><div class="flex text-amber-400">${'<i data-lucide="star" style="width:16px;height:16px;fill:currentColor"></i>'.repeat(5)}</div><p class="mt-4 text-slate-700 leading-relaxed">«${r[2]}»</p><div class="mt-5 flex items-center gap-3">${avatar(r[0],'w-10 h-10')}<div><div class="font-semibold text-sm">${r[0]}</div><div class="text-xs text-emerald-600 font-semibold">كيمياء: ${r[1]}</div></div></div></div>`).join('')}</div></div></section>
+
+<section id="l-centers" class="max-w-6xl mx-auto py-20" style="${gutter}"><div class="grid lg:grid-cols-2 gap-10 items-center"><div><span class="text-sm font-semibold text-brand-600">السناتر</span><h2 class="text-3xl font-bold mt-1">احضر في السنتر الأقرب ليك</h2><p class="text-slate-500 mt-3">نفس المحتوى ونفس الامتحانات، وحضورك بيتسجل بـ QR.</p></div>
+<div class="grid sm:grid-cols-2 gap-3">${GROUPS.map(g=>`<div class="rounded-xl ring-1 ring-slate-200 p-4"><div class="font-semibold flex items-center gap-2"><i data-lucide="map-pin" class="text-rose-500"></i>${g.name}</div><div class="text-xs text-slate-500 mt-1">${g.days}، ${g.time}</div></div>`).join('')}</div></div></section>
+
+<section class="max-w-6xl mx-auto pb-20" style="${gutter}"><div class="rounded-3xl bg-brand-700 text-white p-10 text-center relative overflow-hidden"><h2 class="relative text-3xl font-bold">أول حصة مجانًا</h2><p class="relative text-white/80 mt-2">اعمل حسابك وشوف بنفسك قبل ما تشترك.</p><div class="relative mt-6">${wbtn('اعمل حساب دلوقتي','data-register')}</div></div></section>
+<footer class="border-t border-slate-100 py-8 text-center text-sm text-slate-400">© 2026 أ/ أحمد سامي، المنصة مدعومة من <span class="font-semibold text-slate-600">حصّة</span>، <button data-saas class="text-brand-600 font-semibold">أنت مدرس؟ اعمل منصتك</button></footer>`;
+}
+function showLanding(){$('#app').hidden=true;$('#login').hidden=true;$('#register').hidden=true;$('#landing').hidden=false;renderLanding();icons();window.scrollTo(0,0)}
+function showCourse(id){const c=COURSES.find(x=>x.id===id)||COURSES[0];$('#app').hidden=true;$('#login').hidden=true;$('#register').hidden=true;$('#landing').hidden=false;
+  $('#landing').innerHTML=landNav()+`<section class="bg-slate-900 text-white"><div class="max-w-6xl mx-auto py-12 grid lg:grid-cols-3 gap-8" style="${gutter}"><div class="lg:col-span-2"><button data-go-landing class="text-sm text-slate-400 hover:text-white flex items-center gap-1"><i data-lucide="arrow-right" style="width:15px;height:15px"></i>كل الكورسات</button><h1 class="text-3xl font-bold mt-4">${c.title}</h1><p class="text-slate-300 mt-3 max-w-xl">شرح المنهج كامل بالترتيب، مع واجب إجباري بعد كل حصة وامتحان شامل على كل باب.</p>
+<div class="flex flex-wrap gap-5 mt-6 text-sm text-slate-300"><span class="flex items-center gap-1.5"><i data-lucide="star" class="text-amber-400" style="width:16px;height:16px;fill:currentColor"></i>${c.rating} (2,300 تقييم)</span><span class="flex items-center gap-1.5"><i data-lucide="users" style="width:16px;height:16px"></i>${fmt(c.students)} طالب</span><span class="flex items-center gap-1.5"><i data-lucide="play-circle" style="width:16px;height:16px"></i>${c.lessons} حصة، ${c.hours} ساعة</span><span class="flex items-center gap-1.5"><i data-lucide="refresh-cw" style="width:16px;height:16px"></i>آخر تحديث: نوفمبر 2026</span></div></div></div></section>
+<div class="max-w-6xl mx-auto py-10 grid lg:grid-cols-3 gap-8 items-start" style="${gutter}">
+<div class="lg:col-span-2 space-y-6 order-2 lg:order-1">
+${cardH('هتتعلم إيه',`<ul class="grid sm:grid-cols-2 gap-3 text-sm">${['التوزيع الإلكتروني وخواص العناصر الانتقالية','الكشف عن الشقوق الحامضية والقاعدية','حسابات المعايرة خطوة بخطوة','الاتزان الكيميائي وقاعدة لوشاتيليه','حل أسئلة امتحانات السنين اللي فاتت','أفكار الأسئلة الجديدة لنظام 2027'].map(x=>`<li class="flex gap-2"><i data-lucide="check-circle-2" class="text-emerald-500 shrink-0"></i>${x}</li>`).join('')}</ul>`)}
+${card(`<div class="px-5 py-4 border-b border-slate-100 flex justify-between"><h3 class="font-semibold">محتوى الكورس</h3><span class="text-sm text-slate-500">${c.lessons} حصة</span></div>${D.chapters.map((ch,i)=>`<details class="border-b border-slate-100 last:border-0" ${i?'':'open'}><summary class="px-5 py-4 cursor-pointer font-medium flex justify-between items-center hover:bg-slate-50"><span>${ch.t}</span><span class="text-xs text-slate-400">${ch.lessons.length} عناصر</span></summary><ul class="pb-2">${ch.lessons.map((l,j)=>`<li class="flex items-center gap-3 px-5 py-2.5 text-sm"><i data-lucide="${l.type==='فيديو'?'play-circle':l.type==='PDF'?'file-text':'file-check'}" class="text-slate-400"></i><span class="flex-1">${l.t}</span>${i===0&&j===0?'<span class="text-xs font-semibold text-emerald-600">مجانًا</span>':'<i data-lucide="lock" class="text-slate-300" style="width:15px;height:15px"></i>'}<span class="text-xs text-slate-400 w-16 text-left">${l.dur}</span></li>`).join('')}</ul></details>`).join('')}`)}
+${cardH('المدرس',`<div class="flex gap-4"><span class="w-16 h-16 rounded-2xl bg-brand-600 text-white grid place-items-center text-xl font-bold shrink-0">أ.س</span><div><div class="font-bold">أ/ أحمد سامي</div><div class="text-sm text-slate-500">مدرس كيمياء أول، خبرة 14 سنة</div><p class="text-sm text-slate-600 mt-2 leading-relaxed">درّس لأكتر من 12,000 طالب، ومن طلابه أوائل الجمهورية في 2024 و2025.</p></div></div>`)}
+</div>
+<aside class="order-1 lg:order-2 lg:sticky lg:top-24">${card(`${thumb(c,'h-44')}<div class="p-6 space-y-4"><div><span class="text-3xl font-bold num">${c.price} ج</span> <span class="text-slate-500 text-sm">${c.per}</span></div><button data-buy="${c.id}" class="w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3">اشترك دلوقتي</button><button data-register class="w-full rounded-xl ring-1 ring-slate-200 font-semibold py-3 hover:bg-slate-50">جرّب أول حصة مجانًا</button>
+<ul class="text-sm space-y-2.5 text-slate-600 pt-2">${[['infinity','وصول طول الترم'],['smartphone','على الموبايل والكمبيوتر'],['file-text','مذكرات PDF لكل باب'],['message-circle','أسئلة غير محدودة للمستر']].map(x=>`<li class="flex items-center gap-2"><i data-lucide="${x[0]}" class="text-slate-400"></i>${x[1]}</li>`).join('')}</ul></div>`,'overflow-hidden shadow-xl')}</aside></div>
+<footer class="border-t border-slate-100 py-8 text-center text-sm text-slate-400">© 2026 أ/ أحمد سامي، المنصة مدعومة من <span class="font-semibold text-slate-600">حصّة</span>، <button data-saas class="text-brand-600 font-semibold">أنت مدرس؟ اعمل منصتك</button></footer>`;
+  icons();window.scrollTo(0,0)}
+let payMethod='vf';
+function openCheckout(id){const c=COURSES.find(x=>x.id===id)||COURSES[0];payMethod='vf';
+  const methods=[['vf','smartphone','فودافون كاش'],['fawry','store','فوري'],['card','credit-card','كارت بنكي'],['code','ticket','كود شحن']];
+  openModal(`<div class="p-6 border-b border-slate-100 flex justify-between items-center"><h3 class="font-bold text-lg">إتمام الاشتراك</h3><button data-close class="p-1 rounded-lg hover:bg-slate-100" aria-label="إغلاق"><i data-lucide="x"></i></button></div>
+<div class="p-6 space-y-5"><div class="flex gap-4 items-center rounded-xl bg-slate-50 p-3"><div class="w-16 h-16 rounded-lg overflow-hidden shrink-0">${thumb(c,'h-16')}</div><div class="flex-1"><div class="font-semibold text-sm">${c.title}</div><div class="text-xs text-slate-500">${c.per}</div></div><div class="font-bold num">${c.price} ج</div></div>
+<div><div class="text-sm font-medium mb-2">طريقة الدفع</div><div class="grid grid-cols-2 gap-2">${methods.map(m=>`<button data-pay="${m[0]}" class="pm flex items-center gap-2 rounded-xl border-2 ${m[0]==='vf'?'border-brand-600 bg-brand-50':'border-slate-200'} px-3 py-3 text-sm font-medium"><i data-lucide="${m[1]}"></i>${m[2]}</button>`).join('')}</div></div>
+<div id="payBox">${payFields('vf')}</div>
+<div class="flex justify-between text-sm border-t border-slate-100 pt-4"><span class="text-slate-500">الإجمالي</span><span class="font-bold text-lg num">${c.price} ج</span></div>
+<button data-paynow="${c.id}" class="w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3">ادفع ${c.price} ج</button><p class="text-[11px] text-center text-slate-400">ديمو: مفيش أي دفع حقيقي بيحصل</p></div>`)}
+function payFields(m){return m==='vf'?`<div class="rounded-xl bg-rose-50 text-rose-800 text-sm p-4">هيوصلك طلب دفع على رقم فودافون كاش المسجل <span dir="ltr" class="font-semibold">010•••••231</span></div>`:m==='fawry'?`<div class="rounded-xl bg-amber-50 text-amber-800 text-sm p-4">هيظهرلك رقم مرجعي تدفع بيه من أي منفذ فوري خلال 24 ساعة.</div>`:m==='card'?`<div class="rounded-xl bg-slate-50 text-slate-600 text-sm p-4">هيتم تحويلك لصفحة الدفع الآمنة الخاصة بالبنك.</div>`:`<div>${inp('ckCode','XXXX-XXXX-XXXX','text','dir="ltr"')}</div>`}
+function paySuccess(){openModal(`<div class="p-8 text-center"><div class="mx-auto w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 grid place-items-center"><i data-lucide="check" style="width:32px;height:32px"></i></div><h3 class="font-bold text-xl mt-4">تم الاشتراك بنجاح</h3><p class="text-slate-500 mt-2 text-sm">الكورس اتضاف لحسابك، ووصلت رسالة تأكيد لولي الأمر.</p><button data-enter-student class="mt-6 w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3">ادخل على الكورس</button></div>`)}
+
+/* ---------- REGISTER ---------- */
+function showRegister(){$('#app').hidden=true;$('#login').hidden=true;$('#landing').hidden=true;$('#register').hidden=false;
+  $('#register').innerHTML=`<div class="min-h-full bg-brand-50 py-10" style="${gutter}"><div class="max-w-xl mx-auto"><button data-go-landing class="text-sm text-slate-500 hover:text-slate-900 flex items-center gap-1 mb-6"><i data-lucide="arrow-right" style="width:15px;height:15px"></i>الصفحة الرئيسية</button>
+${card(`<div class="p-8"><div class="flex items-center gap-3"><span class="w-11 h-11 rounded-xl bg-brand-600 text-white grid place-items-center font-bold">ح</span><div><h1 class="text-2xl font-bold">حساب طالب جديد</h1><p class="text-sm text-slate-500">منصة أ/ أحمد سامي، كيمياء</p></div></div>
+<div class="flex items-center gap-2 mt-6 text-xs">${['بياناتك','ولي الأمر','السنة والمجموعة'].map((s,i)=>`<span class="flex items-center gap-1.5 ${i===0?'text-brand-600 font-semibold':'text-slate-400'}"><span class="w-5 h-5 rounded-full ${i===0?'bg-brand-600 text-white':'bg-slate-100'} grid place-items-center text-[10px]">${i+1}</span>${s}</span>${i<2?'<span class="flex-1 h-px bg-slate-200"></span>':''}`).join('')}</div>
+<form id="regF" class="mt-6 grid sm:grid-cols-2 gap-4">
+<div class="sm:col-span-2">${field('الاسم رباعي',inp('rgN','مثال: يوسف محمد عبد الله السيد','text','required'))}</div>
+${field('موبايل الطالب',inp('rgP','01xxxxxxxxx','tel','dir="ltr" required'))}${field('موبايل ولي الأمر',inp('rgPP','01xxxxxxxxx','tel','dir="ltr" required'))}
+${field('السنة الدراسية',sel('rgG',['3 ثانوي','2 ثانوي','1 ثانوي']))}${field('المحافظة',sel('rgC',['القاهرة','الجيزة','القليوبية','الإسكندرية','محافظة أخرى']))}
+${field('طريقة الحضور',sel('rgM',['أونلاين','سنتر المعادي','سنتر مدينة نصر','سنتر الدقي','سنتر حلوان']))}${field('المدرسة',inp('rgS','اسم المدرسة'))}
+<label class="sm:col-span-2 flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" required class="mt-1 accent-brand-600">موافق إن الحساب يشتغل على جهازين بس، ومشاركة الحساب بتوقفه.</label>
+<button class="sm:col-span-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3">إنشاء الحساب</button>
+<p class="sm:col-span-2 text-center text-sm text-slate-500">عندك حساب؟ <button type="button" data-login class="text-brand-600 font-semibold">سجّل دخول</button></p></form></div>`,'shadow-xl')}</div></div>`;
+  icons();window.scrollTo(0,0);
+  $('#regF').onsubmit=e=>{e.preventDefault();ROLES.student.name=$('#rgN').value.split(' ').slice(0,2).join(' ');enterAs('student');toast('تم إنشاء حسابك، وأول حصة مفتوحة مجانًا')}}
+function enterAs(k){role=k;closeModal();['#landing','#register','#login'].forEach(s=>$(s).hidden=true);$('#app').hidden=false;go(ROLES[k].nav[0][1][0][0])}
+const _showLogin=showLogin;
+showLogin=function(){$('#landing').hidden=true;$('#register').hidden=true;_showLogin();
+  if(!$('#lgExtra')){$('#lgF').insertAdjacentHTML('beforeend',`<div id="lgExtra" class="flex justify-between text-sm"><button type="button" data-go-landing class="text-slate-500 hover:text-slate-900">← الصفحة الرئيسية</button><button type="button" data-register class="text-brand-600 font-semibold">حساب طالب جديد</button></div>`)}};
+
+/* ---------- more data ---------- */
+var GROUPS=[
+  {name:'سنتر المعادي',addr:'شارع 9، المعادي',days:'السبت والثلاثاء',time:'6:00 م',st:186,cap:200,asst:'منة الله سعيد'},
+  {name:'سنتر مدينة نصر',addr:'عباس العقاد',days:'الأحد والأربعاء',time:'4:00 م',st:142,cap:180,asst:'محمود رأفت'},
+  {name:'سنتر الدقي',addr:'شارع التحرير',days:'الإثنين والخميس',time:'5:00 م',st:120,cap:150,asst:'سارة عصام'},
+  {name:'سنتر حلوان',addr:'شارع منصور',days:'الجمعة',time:'1:00 م',st:96,cap:120,asst:'منة الله سعيد'},
+];
+const PAYS=[['يوسف محمد عبد الله','فودافون كاش','كيمياء 3 ث — نوفمبر',250,'ناجحة','7 نوفمبر 10:12 ص'],['مريم خالد حسن','كود شحن','كيمياء 3 ث — نوفمبر',250,'ناجحة','7 نوفمبر 9:40 ص'],['عمر طارق السيد','فوري','كيمياء 3 ث — نوفمبر',250,'معلقة','6 نوفمبر 11:05 م'],['نور الهدى إبراهيم','كارت بنكي','كيمياء 2 ث — نوفمبر',200,'ناجحة','6 نوفمبر 8:22 م'],['كريم أشرف فؤاد','كود شحن','المراجعة النهائية 3 ث',400,'ناجحة','6 نوفمبر 6:10 م'],['سلمى عادل رمضان','فودافون كاش','كيمياء 1 ث — نوفمبر',150,'فشلت','5 نوفمبر 3:44 م'],['آدم وليد مصطفى','إنستاباي','كيمياء 3 ث — نوفمبر',250,'ناجحة','5 نوفمبر 1:30 م'],['جنى هشام كمال','كود شحن','كيمياء 1 ث — نوفمبر',150,'مستردة','4 نوفمبر 7:15 م']];
+const payBadge=s=>badge(s,s==='ناجحة'?'green':s==='معلقة'?'amber':s==='فشلت'?'red':'slate');
+let CHATS=[
+  {n:'مريم خالد',sub:'طالبة 3 ث',msgs:[['them','مستر هو الامتحان الشامل هيبقى فيه مقالي؟','9:30 ص'],['me','أيوه، 4 أسئلة مقالي من الباب الأول.','9:41 ص'],['them','تمام يا مستر، شكرًا','10:42 ص']],un:0},
+  {n:'عمر طارق',sub:'طالب 3 ث',msgs:[['them','مستر الحساب اتقفل لما دخلت من موبايل جديد','8:02 م'],['them','ممكن تفتحه؟','8:03 م']],un:2},
+  {n:'ولي أمر نور الهدى',sub:'ولي أمر، 2 ث',msgs:[['them','السلام عليكم، نور غابت الأسبوع ده عشان كانت تعبانة. هل فيه تعويض؟','أمس']],un:1},
+  {n:'منة الله (مساعدة)',sub:'مساعدة، سنتر المعادي',msgs:[['them','خلصت تصحيح المقالي لحصة 4، فيه 6 طلاب محتاجين متابعة.','أمس'],['me','تمام، ابعتيلي أسماءهم.','أمس']],un:0},
+];
+let chatI=0;
+function chatView(chats,title){const c=chats[chatI];return pageHead(title,'')+card(`<div class="grid md:grid-cols-[280px_1fr] h-[600px] max-h-[75vh]">
+<div class="border-l border-slate-100 overflow-y-auto hidden md:block"><div class="p-3 border-b border-slate-100">${inp('chs','ابحث في المحادثات…')}</div>${chats.map((x,i)=>`<button data-chat="${i}" class="w-full flex items-center gap-3 px-4 py-3 text-right ${i===chatI?'bg-brand-50':'hover:bg-slate-50'}">${avatar(x.n,'w-10 h-10')}<div class="flex-1 min-w-0"><div class="flex justify-between"><span class="font-medium text-sm truncate">${x.n}</span><span class="text-[11px] text-slate-400">${x.msgs[x.msgs.length-1][2]}</span></div><div class="text-xs text-slate-500 truncate">${esc(x.msgs[x.msgs.length-1][1])}</div></div>${x.un?`<span class="w-5 h-5 rounded-full bg-brand-600 text-white text-[10px] grid place-items-center">${x.un}</span>`:''}</button>`).join('')}</div>
+<div class="flex flex-col min-w-0"><div class="flex items-center gap-3 px-5 py-3 border-b border-slate-100">${avatar(c.n,'w-10 h-10')}<div><div class="font-semibold">${c.n}</div><div class="text-xs text-slate-500">${c.sub}</div></div><select id="chSel" class="md:hidden mr-auto rounded-lg border border-slate-300 text-sm px-2 py-1">${chats.map((x,i)=>`<option value="${i}" ${i===chatI?'selected':''}>${x.n}</option>`).join('')}</select></div>
+<div id="chBody" class="flex-1 overflow-y-auto p-5 space-y-3 bg-slate-50">${c.msgs.map(m=>`<div class="flex ${m[0]==='me'?'justify-start':'justify-end'}"><div class="max-w-[75%] rounded-2xl px-4 py-2.5 text-sm ${m[0]==='me'?'bg-brand-600 text-white rounded-br-sm':'bg-white ring-1 ring-slate-200 rounded-bl-sm'}">${esc(m[1])}<div class="text-[10px] mt-1 ${m[0]==='me'?'text-white/70':'text-slate-400'}">${m[2]}</div></div></div>`).join('')}</div>
+<form id="chF" class="p-3 border-t border-slate-100 flex gap-2"><button type="button" class="p-2 rounded-lg hover:bg-slate-100 text-slate-500" aria-label="مرفق"><i data-lucide="paperclip"></i></button>${inp('chIn','اكتب رسالتك…','text','required')}<button class="rounded-lg bg-brand-600 text-white px-4" aria-label="إرسال"><i data-lucide="send"></i></button></form></div></div>`)}
+function bindChat(chats,v){chats[chatI].un=0;const b=$('#chBody');b.scrollTop=b.scrollHeight;
+  $('#chSel').onchange=e=>{chatI=+e.target.value;go(v)};
+  $('#chF').onsubmit=e=>{e.preventDefault();chats[chatI].msgs.push(['me',$('#chIn').value,'الآن']);go(v);toast('تم الإرسال')}}
+
+/* ---------- teacher: richer dashboard ---------- */
+V.dash=(f=>()=>f().replace(pageHead('لوحة التحكم','ملخص منصتك لشهر أكتوبر 2026',btn('<i data-lucide="ticket"></i>توليد أكواد','data-v="codes"','sec')+btn('<i data-lucide="plus"></i>حصة جديدة','data-v="courses"')),
+  banner('صباح الخير يا أستاذ أحمد ☀️','عندك حصة لايف النهارده 7 م، و42 طالب لسه ما حلوش واجب المعايرة',wbtn('<i data-lucide="video"></i>ابدأ اللايف','data-v="live"')+wbtn('<i data-lucide="plus"></i>حصة جديدة','data-v="courses"',false)))+
+  `<div class="grid lg:grid-cols-3 gap-4 mt-4">${cardH('مصادر الإيراد',donut([['أكواد السنتر',46,'#2f6bf2'],['فودافون كاش',28,'#10b981'],['فوري',16,'#f59e0b'],['كارت بنكي',10,'#f43f5e']]))}
+  <div class="lg:col-span-2">${cardH('الجدول القادم',`<ul class="divide-y divide-slate-100 -my-3">${[['اليوم 7:00 م','لايف: حل مسائل المعايرة','أونلاين، 640 مسجل','video','bg-rose-50 text-rose-600'],['السبت 6:00 م','حصة الاتزان الكيميائي','سنتر المعادي، 186 طالب','map-pin','bg-brand-50 text-brand-600'],['الأحد 4:00 م','حصة الاتزان الكيميائي','سنتر مدينة نصر، 142 طالب','map-pin','bg-brand-50 text-brand-600'],['الأحد 11:59 م','آخر موعد لواجب المعايرة','570 من 1,240 سلّموا','clipboard-list','bg-amber-50 text-amber-600']].map(x=>`<li class="flex items-center gap-4 py-3"><span class="w-10 h-10 rounded-xl ${x[4]} grid place-items-center shrink-0"><i data-lucide="${x[3]}"></i></span><div class="flex-1 min-w-0"><div class="font-medium text-sm">${x[1]}</div><div class="text-xs text-slate-500">${x[2]}</div></div><span class="text-xs font-medium text-slate-600 whitespace-nowrap">${x[0]}</span></li>`).join('')}</ul>`,'<button data-v="live" class="text-sm text-brand-600 font-medium">كل المواعيد</button>')}</div></div>`)(V.dash);
+
+/* ---------- teacher: student profile ---------- */
+let spId=10231,spTab='overview';
+V['student-profile']=()=>{const s=D.students.find(x=>x.id===spId)||D.students[0];
+  const tabs=[['overview','نظرة عامة'],['grades','الدرجات'],['attendance','الحضور'],['payments','المدفوعات'],['devices','الأجهزة']];
+  let body='';
+  if(spTab==='overview')body=`<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2">${cardH('تطور الدرجات',areaChart([s.avg-14,s.avg-9,s.avg-11,s.avg-4,s.avg],['كويز 1','كويز 2','شهر سبتمبر','كويز 3','شامل ب1'],'%'))}</div>${cardH('ملاحظات المدرس',`<textarea rows="5" class="w-full rounded-lg border border-slate-300 p-3 text-sm" placeholder="اكتب ملاحظة تظهر لولي الأمر…">${s.avg>85?'مستوى ممتاز، محتاج بس يلتزم بمواعيد الواجبات.':'محتاج متابعة في الباب الأول وحضور حصة المراجعة.'}</textarea><button class="mt-3 w-full rounded-lg bg-brand-600 text-white text-sm font-semibold py-2" data-toast="تم حفظ الملاحظة">حفظ وإرسال لولي الأمر</button>`)}</div>`;
+  if(spTab==='grades')body=card(table(['الامتحان','التاريخ','الدرجة','الترتيب','الحالة'],[['شامل الباب الأول','31 أكتوبر',`${Math.round(s.avg*.4)}/40`,'#3','نجح'],['كويز الشقوق الحامضية','24 أكتوبر','14/15','#12','نجح'],['شهر سبتمبر','30 سبتمبر','26/30','#20','نجح'],['واجب المعايرة','—','—','—','لم يسلّم']].map(r=>`<tr>${td(r[0],'font-medium')}${td(r[1],'text-slate-500')}${td(r[2],'num font-semibold')}${td(r[3],'num')}${td(badge(r[4],r[4]==='نجح'?'green':'amber'))}</tr>`).join('')));
+  if(spTab==='attendance')body=card(`<div class="p-5"><div class="grid grid-cols-7 sm:grid-cols-10 gap-2">${Array.from({length:25},(_,i)=>{const ok=i!==7||s.att>95;return `<div class="aspect-square rounded-lg grid place-items-center text-xs font-semibold ${ok?'bg-emerald-50 text-emerald-700':'bg-rose-50 text-rose-600'}" title="حصة ${i+1}">${i+1}</div>`}).join('')}</div><div class="flex gap-4 text-xs text-slate-500 mt-4"><span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-emerald-100"></span>حضر</span><span class="flex items-center gap-1"><span class="w-3 h-3 rounded bg-rose-100"></span>غاب</span></div></div>`);
+  if(spTab==='payments')body=card(table(['الشهر','المبلغ','الطريقة','الحالة'],[['نوفمبر','250 ج','فودافون كاش',s.paid?'ناجحة':'معلقة'],['أكتوبر','250 ج','كود شحن','ناجحة'],['سبتمبر','250 ج','كود شحن','ناجحة']].map(r=>`<tr>${td(r[0],'font-medium')}${td(r[1],'num')}${td(r[2])}${td(payBadge(r[3]))}</tr>`).join('')));
+  if(spTab==='devices')body=card(`<ul class="divide-y divide-slate-100">${[['smartphone','Samsung A54، Android','آخر دخول: منذ ساعة','نشط'],['laptop','Windows، Chrome','آخر دخول: أمس','نشط'],['smartphone','iPhone 13، iOS','محاولة دخول مرفوضة، 3 نوفمبر','مرفوض']].map(d=>`<li class="flex items-center gap-4 p-5"><span class="w-10 h-10 rounded-xl bg-slate-100 grid place-items-center"><i data-lucide="${d[0]}"></i></span><div class="flex-1"><div class="font-medium text-sm">${d[1]}</div><div class="text-xs text-slate-500">${d[2]}</div></div>${badge(d[3],d[3]==='نشط'?'green':'red')}${d[3]==='نشط'?'<button class="text-sm text-rose-600 font-medium" data-toast="تم تسجيل خروج الجهاز">إخراج</button>':''}</li>`).join('')}</ul>`);
+  return `<button data-v="students" class="text-sm text-slate-500 hover:text-slate-900 flex items-center gap-1 mb-4"><i data-lucide="arrow-right" style="width:15px;height:15px"></i>كل الطلاب</button>`+
+  card(`<div class="h-24 bg-brand-700 rounded-t-xl"></div><div class="px-6 pb-6"><div class="flex flex-wrap items-end gap-4 -mt-10"><span class="w-20 h-20 rounded-2xl ring-4 ring-white bg-brand-100 text-brand-700 grid place-items-center text-2xl font-bold">${s.name[0]}</span><div class="flex-1 min-w-[200px] pb-1"><h1 class="text-xl font-bold">${s.name}</h1><div class="text-sm text-slate-500">${s.grade}، ${s.group}، كود ${s.id}</div></div><div class="flex gap-2 pb-1">${btn('<i data-lucide="message-circle"></i>راسل ولي الأمر','data-toast="تم تجهيز رسالة واتساب"','sec')}${btn('<i data-lucide="message-square"></i>رسالة','data-v="messages"')}</div></div>
+  <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6">${[['متوسط الدرجات',s.avg+'%'],['الحضور',s.att+'%'],['الترتيب','#'+(D.students.filter(x=>x.avg>s.avg).length+1)],['الاشتراك',s.paid?'مدفوع':'متأخر']].map(x=>`<div class="rounded-xl bg-slate-50 p-4"><div class="text-xs text-slate-500">${x[0]}</div><div class="text-lg font-bold num mt-1">${x[1]}</div></div>`).join('')}</div></div>`,'mb-4')+
+  `<div class="flex gap-1 border-b border-slate-200 mb-4 overflow-x-auto">${tabs.map(t=>`<button data-tab="${t[0]}" class="px-4 py-2.5 text-sm font-medium whitespace-nowrap border-b-2 -mb-px ${spTab===t[0]?'border-brand-600 text-brand-700':'border-transparent text-slate-500 hover:text-slate-800'}">${t[1]}</button>`).join('')}</div>`+body};
+
+/* ---------- teacher: exam detail & essay grading ---------- */
+const ESSAYS=[{n:'يوسف محمد عبد الله',q:'فسّر: أيونات Zn²⁺ محاليلها غير ملونة.',a:'لأن الخارجي d10 ممتلئ فمفيش انتقال إلكترونات بين مستويات d.',sc:null},{n:'عمر طارق السيد',q:'فسّر: أيونات Zn²⁺ محاليلها غير ملونة.',a:'عشان الزنك مش عنصر انتقالي.',sc:null},{n:'نور الهدى إبراهيم',q:'احسب تركيز HCl إذا لزم 20 mL من NaOH 0.1M لمعايرة 25 mL منه.',a:'M = (0.1 × 20) / 25 = 0.08 M',sc:null}];
+V['exam-detail']=()=>`<button data-v="exams" class="text-sm text-slate-500 hover:text-slate-900 flex items-center gap-1 mb-4"><i data-lucide="arrow-right" style="width:15px;height:15px"></i>كل الامتحانات</button>`+
+pageHead('شامل الباب الأول','40 سؤال (36 اختيار من متعدد + 4 مقالي)، 60 دقيقة، 31 أكتوبر',btn('<i data-lucide="download"></i>تصدير النتايج','data-toast="التصدير متاح في النسخة الكاملة"','sec')+btn('<i data-lucide="send"></i>ابعت النتايج لأولياء الأمور','data-toast="تم إرسال 986 رسالة واتساب"'))+
+`<div class="grid grid-cols-2 lg:grid-cols-4 gap-4">${stat('عدد اللي حلوا','986','من 1,240 طالب','users')}${stat('المتوسط','78%','3%- عن اللي قبله','bar-chart-3',false)}${stat('أعلى درجة','40/40','12 طالب','trophy')}${stat('مقالي محتاج تصحيح',String(ESSAYS.filter(e=>e.sc===null).length+61),'مع المساعدين','pen-line',false)}</div>
+<div class="mt-6">${cardH('تصحيح الأسئلة المقالية',`<div class="space-y-4">${ESSAYS.map((e,i)=>`<div class="rounded-xl ring-1 ring-slate-200 p-4"><div class="flex flex-wrap items-center gap-3">${avatar(e.n)}<span class="font-medium text-sm flex-1">${e.n}</span>${e.sc===null?badge('محتاج تصحيح','amber'):badge('اتصحح: '+e.sc+'/2','green')}</div><div class="mt-3 text-sm text-slate-500">${e.q}</div><div class="mt-2 rounded-lg bg-slate-50 p-3 text-sm" dir="auto">${e.a}</div>
+<div class="mt-3 flex flex-wrap items-center gap-2"><span class="text-sm text-slate-600">الدرجة:</span>${[0,1,2].map(v=>`<button data-grade="${i}:${v}" class="w-9 h-9 rounded-lg ring-1 ${e.sc===v?'bg-brand-600 text-white ring-brand-600':'ring-slate-200 hover:bg-slate-50'} text-sm font-semibold num">${v}</button>`).join('')}<input type="text" placeholder="تعليق للطالب (اختياري)" class="flex-1 min-w-[160px] rounded-lg border border-slate-300 px-3 py-2 text-sm"></div></div>`).join('')}</div>`)}</div>`;
+
+/* ---------- teacher: live, groups, messages, announcements ---------- */
+const DAYS=['السبت','الأحد','الإثنين','الثلاثاء','الأربعاء','الخميس','الجمعة'];
+const EVENTS=[[0,'6:00 م','سنتر المعادي','bg-brand-100 text-brand-700'],[1,'4:00 م','سنتر مدينة نصر','bg-brand-100 text-brand-700'],[2,'5:00 م','سنتر الدقي','bg-brand-100 text-brand-700'],[3,'6:00 م','سنتر المعادي','bg-brand-100 text-brand-700'],[3,'9:00 م','لايف: مراجعة','bg-rose-100 text-rose-800'],[4,'4:00 م','سنتر مدينة نصر','bg-brand-100 text-brand-700'],[5,'5:00 م','سنتر الدقي','bg-brand-100 text-brand-700'],[5,'7:00 م','لايف: المعايرة','bg-rose-100 text-rose-800'],[6,'1:00 م','سنتر حلوان','bg-brand-100 text-brand-700'],[6,'11:59 م','آخر موعد واجب','bg-amber-100 text-amber-800']];
+const calendar=()=>card(`<div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center"><h3 class="font-semibold">أسبوع 7 – 13 نوفمبر</h3><div class="flex gap-1"><button class="p-1.5 rounded-lg hover:bg-slate-100" aria-label="السابق"><i data-lucide="chevron-right"></i></button><button class="p-1.5 rounded-lg hover:bg-slate-100" aria-label="التالي"><i data-lucide="chevron-left"></i></button></div></div><div class="scroll-x"><div class="grid grid-cols-7 min-w-[700px] divide-x divide-x-reverse divide-slate-100">${DAYS.map((d,i)=>`<div class="min-h-[220px]"><div class="text-center py-3 border-b border-slate-100 ${i===0?'bg-brand-50':''}"><div class="text-xs text-slate-500">${d}</div><div class="text-lg font-bold num ${i===0?'text-brand-600':''}">${7+i}</div></div><div class="p-2 space-y-2">${EVENTS.filter(e=>e[0]===i).map(e=>`<div class="rounded-lg ${e[3]} p-2 text-xs"><div class="font-semibold">${e[1]}</div><div>${e[2]}</div></div>`).join('')}</div></div>`).join('')}</div></div>`);
+V.live=()=>pageHead('الحصص اللايف','بث مباشر لكل الطلاب أو لمجموعة معينة',btn('<i data-lucide="plus"></i>جدولة لايف','data-toast="اختار الموعد والمجموعة (في النسخة الكاملة)"'))+
+`<div class="grid md:grid-cols-3 gap-4 mb-6">${[['لايف: حل مسائل المعايرة','النهارده 7:00 م',640,true],['مراجعة الباب الأول','الثلاثاء 9:00 م',812,false],['أسئلة وأجوبة مفتوحة','الجمعة 8:00 م',290,false]].map(l=>card(`<div class="p-5"><div class="flex justify-between items-start">${l[3]?'<span class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600"><span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>يبدأ قريب</span>':badge('مجدول','brand')}<i data-lucide="video" class="text-slate-300"></i></div><h3 class="font-bold mt-3">${l[0]}</h3><div class="text-sm text-slate-500 mt-1">${l[1]}</div><div class="text-xs text-slate-400 mt-3">${fmt(l[2])} طالب مسجل</div>${l[3]?'<button data-golive class="mt-4 w-full rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold py-2.5">ابدأ البث</button>':'<button class="mt-4 w-full rounded-lg ring-1 ring-slate-200 text-sm font-semibold py-2.5 hover:bg-slate-50" data-toast="تم إرسال تذكير للطلاب">ابعت تذكير</button>'}</div>`)).join('')}</div>`+calendar();
+V.groups=()=>pageHead('المجموعات والسناتر',`${GROUPS.length} سناتر، ${fmt(GROUPS.reduce((a,g)=>a+g.st,0))} طالب في السناتر`,btn('<i data-lucide="plus"></i>مجموعة جديدة','data-toast="متاح في النسخة الكاملة"'))+
+`<div class="grid md:grid-cols-2 gap-4">${GROUPS.map(g=>card(`<div class="p-5"><div class="flex items-start gap-4"><span class="w-12 h-12 rounded-xl bg-rose-50 text-rose-600 grid place-items-center shrink-0"><i data-lucide="map-pin"></i></span><div class="flex-1"><h3 class="font-bold">${g.name}</h3><div class="text-sm text-slate-500">${g.addr}</div></div>${badge(g.st/g.cap>.9?'قرب يكمل':'متاح',g.st/g.cap>.9?'amber':'green')}</div>
+<div class="grid grid-cols-3 gap-3 mt-5 text-sm"><div><div class="text-xs text-slate-400">المواعيد</div><div class="font-medium">${g.days}</div></div><div><div class="text-xs text-slate-400">الساعة</div><div class="font-medium">${g.time}</div></div><div><div class="text-xs text-slate-400">المساعد</div><div class="font-medium">${g.asst}</div></div></div>
+<div class="mt-5"><div class="flex justify-between text-xs text-slate-500 mb-1.5"><span>الأماكن</span><span class="num">${g.st} / ${g.cap}</span></div>${progress(g.st/g.cap*100)}</div></div>`)).join('')}</div>`;
+V.messages=()=>chatView(CHATS,'الرسائل');A.messages=()=>bindChat(CHATS,'messages');
+let ANN=[['نتايج الامتحان الشامل نزلت','اللي أقل من 60% يحضر حصة المراجعة يوم السبت في أي سنتر.','كل طلاب 3 ث','منذ يومين',['المنصة','واتساب']],['تغيير ميعاد سنتر الدقي','حصة الخميس الجاي هتبقى 6 بدل 5 بسبب الامتحانات.','سنتر الدقي','منذ 5 أيام',['المنصة','SMS']]];
+V.announce=()=>pageHead('الإعلانات','ابعت إعلان يوصل على المنصة والواتساب في نفس الوقت')+
+`<div class="grid lg:grid-cols-3 gap-4"><div>${cardH('إعلان جديد',`<form id="annF" class="space-y-4">${field('العنوان',inp('anT','مثال: حصة تعويضية يوم الجمعة','text','required'))}${field('الرسالة',`<textarea id="anB" rows="4" required class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></textarea>`)}${field('يوصل لـ',sel('anA',['كل الطلاب','كل طلاب 3 ث','كل طلاب 2 ث','سنتر المعادي','سنتر مدينة نصر','أولياء الأمور فقط']))}
+<div class="text-sm font-medium">القنوات</div><div class="flex flex-wrap gap-3 text-sm">${['المنصة','واتساب','SMS'].map((c,i)=>`<label class="flex items-center gap-2"><input type="checkbox" name="anC" value="${c}" ${i<2?'checked':''} class="accent-brand-600">${c}</label>`).join('')}</div>
+<button class="w-full rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold py-2.5">نشر الإعلان</button></form>`)}</div>
+<div class="lg:col-span-2 space-y-4">${ANN.map(a=>card(`<div class="p-5 flex gap-4"><span class="w-11 h-11 rounded-xl bg-amber-50 text-amber-600 grid place-items-center shrink-0"><i data-lucide="megaphone"></i></span><div class="flex-1 min-w-0"><div class="flex flex-wrap justify-between gap-2"><h3 class="font-bold">${esc(a[0])}</h3><span class="text-xs text-slate-400">${a[3]}</span></div><p class="text-sm text-slate-600 mt-1">${esc(a[1])}</p><div class="flex flex-wrap gap-2 mt-3">${badge(a[2],'brand')}${a[4].map(c=>badge(c,'slate')).join('')}</div></div></div>`)).join('')}</div></div>`;
+A.announce=()=>{$('#annF').onsubmit=e=>{e.preventDefault();ANN.unshift([$('#anT').value,$('#anB').value,$('#anA').value,'الآن',[...document.querySelectorAll('[name=anC]:checked')].map(x=>x.value)]);go('announce');toast('تم نشر الإعلان')}};
+
+/* ---------- teacher: payments, reports, settings ---------- */
+V.payments=()=>pageHead('المدفوعات','كل عمليات الدفع من كل الطرق في مكان واحد',btn('<i data-lucide="download"></i>كشف حساب','data-toast="التصدير متاح في النسخة الكاملة"','sec'))+
+`<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">${stat('إيرادات نوفمبر','58,200 ج','لحد 7 نوفمبر','banknote')}${stat('عمليات ناجحة','231','96% نسبة نجاح','check-circle')}${stat('معلقة','14','فوري لسه ما اتدفعتش','clock',false)}${stat('رصيد قابل للسحب','41,350 ج','التحويل كل خميس','landmark')}</div>
+<div class="grid lg:grid-cols-3 gap-4 mt-4"><div class="lg:col-span-2">${card(`<div class="px-5 py-4 border-b border-slate-100 flex flex-wrap gap-2 justify-between items-center"><h3 class="font-semibold">آخر العمليات</h3><select id="pyF" class="rounded-lg border border-slate-300 px-3 py-1.5 text-sm bg-white"><option value="">كل الحالات</option><option>ناجحة</option><option>معلقة</option><option>فشلت</option><option>مستردة</option></select></div><div id="pyT"></div>`)}</div>
+${cardH('حسب طريقة الدفع',donut([['أكواد السنتر',46,'#2f6bf2'],['فودافون كاش',28,'#10b981'],['فوري',16,'#f59e0b'],['كارت بنكي',10,'#f43f5e']]))}</div>`;
+A.payments=()=>{const draw=()=>{const f=$('#pyF').value;$('#pyT').innerHTML=table(['الطالب','الكورس','المبلغ','الطريقة','الحالة','الوقت'],PAYS.filter(p=>!f||p[4]===f).map(p=>`<tr class="hover:bg-slate-50">${td(`<div class="flex items-center gap-2">${avatar(p[0])}${p[0]}</div>`)}${td(p[2],'text-slate-500')}${td(p[3]+' ج','num font-semibold')}${td(p[1])}${td(payBadge(p[4]))}${td(p[5],'text-slate-400 text-xs')}</tr>`).join(''))};$('#pyF').onchange=draw;draw()};
+V.reports=()=>pageHead('التقارير','أداء المنصة خلال آخر 6 شهور',`<select class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"><option>آخر 6 شهور</option><option>الترم الحالي</option><option>السنة كلها</option></select>`)+
+`<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">${stat('معدل إكمال الحصص','74%','6%+','play-circle')}${stat('معدل تسليم الواجبات','81%','3%+','clipboard-check')}${stat('معدل التجديد','88%','الطلاب اللي جددوا','repeat')}${stat('متوسط وقت المشاهدة','52 دقيقة','لكل حصة','clock')}</div>
+<div class="grid lg:grid-cols-2 gap-4 mt-4">${cardH('عدد الطلاب النشطين',areaChart([980,1320,1810,2250,2510,2740],months,''))}${cardH('الإيراد حسب الكورس <span class="text-xs font-normal text-slate-400">ألف جنيه</span>',bars([124,48,22,18],['3 ث','مراجعة 3 ث','2 ث','1 ث']))}
+${cardH('أوقات المشاهدة',bars([4,9,14,22,31,18,7],['8 ص','12 م','4 م','6 م','9 م','12 ص','3 ص']))}${cardH('أعلى الطلاب',`<ul class="space-y-3">${[...D.students].sort((a,b)=>b.avg-a.avg).slice(0,5).map((s,i)=>`<li class="flex items-center gap-3"><span class="w-6 text-sm text-slate-400 num">${i+1}</span>${avatar(s.name)}<button data-sp="${s.id}" class="flex-1 text-right text-sm font-medium hover:text-brand-600">${s.name}</button><span class="num font-semibold text-sm">${s.avg}%</span></li>`).join('')}</ul>`)}</div>`;
+const SW=['#1a52d6','#0f766e','#dc2626','#ea580c','#0284c7','#7c3aed','#0f172a'];let swC='#1a52d6';
+V.settings=()=>pageHead('إعدادات المنصة','الهوية والحماية والإشعارات')+
+`<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2 space-y-4">
+${cardH('هوية المنصة',`<div class="grid sm:grid-cols-2 gap-4">${field('اسم المنصة',inp('stN','','text','value="أ/ أحمد سامي — كيمياء"'))}${field('الرابط',`<div class="flex rounded-lg border border-slate-300 overflow-hidden text-sm" dir="ltr"><input value="chem-sami" class="flex-1 px-3 py-2 outline-none min-w-0"><span class="bg-slate-50 px-3 py-2 text-slate-500 border-l border-slate-300">.hessa.app</span></div>`)}</div>
+<div class="mt-5"><div class="text-sm font-medium mb-2">اللون الأساسي</div><div class="flex flex-wrap gap-2">${SW.map(c=>`<button data-swatch="${c}" class="w-9 h-9 rounded-full ring-2 ring-offset-2 ${c===swC?'ring-slate-900':'ring-transparent'}" style="background:${c}" aria-label="لون"></button>`).join('')}</div></div>
+<div class="mt-5"><div class="text-sm font-medium mb-2">الشعار</div><div class="rounded-xl border-2 border-dashed border-slate-300 p-6 text-center text-sm text-slate-500"><i data-lucide="upload-cloud" class="mx-auto text-slate-400" style="width:28px;height:28px"></i><div class="mt-2">اسحب الشعار هنا أو <span class="text-brand-600 font-semibold">اختار ملف</span></div><div class="text-xs text-slate-400 mt-1">PNG أو SVG، مربع 512×512</div></div></div>`)}
+${cardH('الحماية',`<ul class="divide-y divide-slate-100 -my-3">${[['علامة مائية على الفيديو','اسم الطالب وكوده بيتحركوا على الشاشة',true],['حد الأجهزة','جهازين بس لكل طالب',true],['منع تسجيل الشاشة','على تطبيق الموبايل',true],['تحديد عدد المشاهدات','3 مرات لكل حصة',true],['قفل الحصص بالترتيب','الحصة متفتحش إلا بعد واجب اللي قبلها',true],['منع الدخول من VPN','',false]].map(x=>`<li class="flex items-center justify-between gap-4 py-3"><div><div class="text-sm font-medium">${x[0]}</div>${x[1]?`<div class="text-xs text-slate-500">${x[1]}</div>`:''}</div>${toggle(x[2])}</li>`).join('')}</ul>`)}
+${cardH('رسائل ولي الأمر التلقائية',`<ul class="divide-y divide-slate-100 -my-3">${[['بعد كل حصة حضور أو غياب',true],['نتيجة كل امتحان',true],['تذكير قبل موعد الواجب',true],['تقرير شهري PDF',false]].map(x=>`<li class="flex items-center justify-between gap-4 py-3"><span class="text-sm font-medium">${x[0]}</span>${toggle(x[1])}</li>`).join('')}</ul>`)}
+<div class="flex justify-end">${btn('حفظ التغييرات','data-toast="تم حفظ الإعدادات"')}</div></div>
+<div><div class="lg:sticky lg:top-24">${cardH('معاينة',`<div class="rounded-xl ring-1 ring-slate-200 overflow-hidden"><div class="h-10 flex items-center gap-2 px-3" style="background:${swC}"><span class="w-6 h-6 rounded-md bg-white/90 text-xs font-bold grid place-items-center" style="color:${swC}">ح</span><span class="text-white text-xs font-semibold">أ/ أحمد سامي</span></div><div class="p-4 space-y-3"><div class="h-3 w-2/3 rounded bg-slate-200"></div><div class="h-3 w-1/2 rounded bg-slate-100"></div><div class="h-20 rounded-lg" style="background:${swC}22"></div><div class="h-8 rounded-lg text-white text-xs font-semibold grid place-items-center" style="background:${swC}">اشترك دلوقتي</div></div></div><p class="text-xs text-slate-400 mt-3">كده هتظهر منصتك للطلاب</p>`)}</div></div></div>`;
+
+/* ---------- student extras ---------- */
+V['s-home']=(f=>()=>f().replace(pageHead('أهلاً يا يوسف 👋','عندك واجب المعايرة لازم يتحل قبل الخميس',btn('<i data-lucide="play"></i>كمّل الحصة','data-v="s-lesson"')),
+  banner(`أهلاً يا ${ROLES.student.name.split(' ')[0]} 👋`,'كمّلت 71% من كورس 3 ث، وفاضلك واجب المعايرة قبل الخميس',wbtn('<i data-lucide="play"></i>كمّل الحصة','data-v="s-lesson"')+wbtn('<i data-lucide="file-check"></i>حل الواجب','data-v="s-exam"',false),'bg-brand-700')))(V['s-home']);
+V['s-store']=()=>pageHead('الكورسات المتاحة','اشترك من رصيد محفظتك أو بأي طريقة دفع')+`<div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-5">${COURSES.map(c=>courseCard(c,'data-buy')).join('')}</div>`;
+V['s-calendar']=()=>pageHead('الجدول والحصص اللايف','مواعيد السنتر واللايف والواجبات')+
+`<div class="rounded-2xl bg-rose-600 text-white p-5 mb-4 flex flex-wrap items-center gap-4"><span class="w-12 h-12 rounded-xl bg-white/20 grid place-items-center"><i data-lucide="video"></i></span><div class="flex-1"><div class="font-bold">لايف: حل مسائل المعايرة</div><div class="text-sm text-white/80">النهارده 7:00 م، 640 طالب مسجل</div></div>${wbtn('ادخل اللايف','data-golive')}</div>`+calendar();
+let SCHATS=[{n:'أ/ أحمد سامي',sub:'المدرس',msgs:[['me','مستر، في مسألة 7 في المذكرة الناتج عندي 0.08 مش 0.8','أمس'],['them','إجابتك صح، فيه غلطة مطبعية في المذكرة وهنصلحها. شاطر!','أمس']],un:0},{n:'منة الله (مساعدة)',sub:'مساعدة، سنتر المعادي',msgs:[['them','يوسف، واجب المعايرة لسه ما اتسلمش، آخر ميعاد الخميس.','10:00 ص']],un:1}];
+V['s-messages']=()=>{chatI=Math.min(chatI,SCHATS.length-1);return chatView(SCHATS,'الرسائل')};A['s-messages']=()=>bindChat(SCHATS,'s-messages');
+V['s-notif']=()=>pageHead('الإشعارات','',btn('تعليم الكل كمقروء','data-toast="تم"','sec'))+card(`<ul class="divide-y divide-slate-100">${[['file-check','bg-emerald-50 text-emerald-600','نتيجة الامتحان الشامل: 5/5 🎉','منذ ساعتين',true],['video','bg-rose-50 text-rose-600','اللايف بيبدأ النهارده 7:00 م','منذ 3 ساعات',true],['clipboard-list','bg-amber-50 text-amber-600','فاضل يومين على واجب المعايرة','أمس',false],['message-square','bg-brand-50 text-brand-600','المستر رد على سؤالك في حصة المعايرة','أمس',false],['wallet','bg-sky-50 text-sky-600','تم شحن 250 ج في محفظتك','30 أكتوبر',false]].map(n=>`<li class="flex items-center gap-4 p-5 ${n[4]?'bg-brand-50/40':''}"><span class="w-10 h-10 rounded-xl ${n[1]} grid place-items-center shrink-0"><i data-lucide="${n[0]}"></i></span><div class="flex-1"><div class="text-sm ${n[4]?'font-semibold':''}">${n[2]}</div><div class="text-xs text-slate-400">${n[3]}</div></div>${n[4]?'<span class="w-2 h-2 rounded-full bg-brand-600"></span>':''}</li>`).join('')}</ul>`);
+
+/* ---------- parent extras ---------- */
+V['p-home']=(f=>()=>banner('متابعة يوسف محمد','آخر تحديث: النهارده 10:12 ص، كيمياء 3 ث مع أ/ أحمد سامي',wbtn('<i data-lucide="message-square"></i>كلّم المدرس','data-v="p-msg"'),'bg-emerald-700')+f().replace(pageHead('متابعة يوسف محمد','كيمياء 3 ث، أ/ أحمد سامي'),''))(V['p-home']);
+V['p-pay']=()=>pageHead('المدفوعات','اشتراكات يوسف وطرق الدفع')+`<div class="grid lg:grid-cols-3 gap-4"><div class="rounded-2xl bg-slate-900 text-white p-6"><div class="text-sm text-slate-400">الاشتراك الجاي</div><div class="text-3xl font-bold num mt-2">250 ج</div><div class="text-sm text-slate-400 mt-1">يوم 1 ديسمبر</div><button data-buy="c3" class="mt-6 w-full rounded-lg bg-white text-slate-900 text-sm font-semibold py-2.5">ادفع دلوقتي</button></div><div class="lg:col-span-2">${card(table(['الشهر','الكورس','المبلغ','الطريقة','الحالة'],[['نوفمبر','كيمياء 3 ث','250 ج','فودافون كاش','ناجحة'],['أكتوبر','كيمياء 3 ث','250 ج','كود شحن','ناجحة'],['سبتمبر','كيمياء 3 ث','250 ج','كود شحن','ناجحة']].map(r=>`<tr>${td(r[0],'font-medium')}${td(r[1])}${td(r[2],'num')}${td(r[3])}${td(payBadge(r[4]))}</tr>`).join('')))}</div></div>`;
+let PCHATS=[{n:'أ/ أحمد سامي',sub:'مدرس الكيمياء',msgs:[['them','أهلاً يا أستاذ محمد، يوسف مستواه ممتاز. محتاج بس يلتزم بمواعيد الواجبات.','الأحد'],['me','شكرًا يا مستر، هتابع معاه.','الأحد']],un:0}];
+V['p-msg']=()=>{chatI=0;return chatView(PCHATS,'التواصل مع المدرس')};A['p-msg']=()=>bindChat(PCHATS,'p-msg');
+
+/* ---------- admin extras ---------- */
+V['a-billing']=()=>pageHead('الفواتير','فواتير اشتراكات المدرسين الشهرية')+`<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">${stat('محصّل نوفمبر','268,000 ج','86% من المستحق','check-circle')}${stat('مستحق','43,500 ج','14 فاتورة','clock',false)}${stat('متأخر أكتر من 7 أيام','998 ج','فاتورتين','alert-triangle',false)}</div>`+
+card(table(['الفاتورة','المدرس','الباقة','المبلغ','تاريخ الاستحقاق','الحالة'],D.tenants.map((t,i)=>`<tr class="hover:bg-slate-50">${td('INV-2611-0'+(41+i),'font-mono text-xs')}${td(`<div class="flex items-center gap-2">${avatar(t.name)}${t.name}</div>`)}${td(badge(t.plan,'brand'))}${td(fmt(t.mrr)+' ج','num font-semibold')}${td('1 نوفمبر','text-slate-500')}${td(badge(t.status==='متأخر'?'متأخرة':t.status==='تجربة'?'مجانية':'مدفوعة',t.status==='متأخر'?'red':t.status==='تجربة'?'slate':'green'))}</tr>`).join('')));
+V['a-tickets']=()=>pageHead('الدعم الفني','طلبات المدرسين المفتوحة')+`<div class="space-y-3">${[['أ/ منى رشاد','عايزة أربط دومين خاص mona-physics.com','عالية','مفتوحة','منذ ساعة'],['مستر هاني فتحي','الطلاب مش بيوصلهم كود التفعيل SMS','عاجلة','قيد التنفيذ','منذ 3 ساعات'],['سنتر النخبة','إضافة مدرس جديد على حساب السنتر','عادية','مفتوحة','أمس'],['أ/ دينا مجدي','استفسار عن الترقية لباقة Pro','عادية','اتحلت','منذ يومين']].map(t=>card(`<div class="p-5 flex flex-wrap items-center gap-4">${avatar(t[0],'w-10 h-10')}<div class="flex-1 min-w-[200px]"><div class="font-semibold text-sm">${t[1]}</div><div class="text-xs text-slate-500">${t[0]}، ${t[4]}</div></div>${badge(t[2],t[2]==='عاجلة'?'red':t[2]==='عالية'?'amber':'slate')}${badge(t[3],t[3]==='اتحلت'?'green':t[3]==='قيد التنفيذ'?'brand':'amber')}<button class="text-sm text-brand-600 font-medium" data-toast="فتح التذكرة متاح في النسخة الكاملة">فتح</button></div>`)).join('')}</div>`;
+V['a-home']=(f=>()=>banner('لوحة إدارة حصّة','186 مدرس، 41,200 طالب، نمو 12% في الإيراد الشهري','',"bg-slate-900")+f().replace(pageHead('نظرة عامة','كل المدرسين والسناتر المشتركين في حصّة'),''))(V['a-home']);
+
+/* ---------- live room ---------- */
+function openLive(){openModal(`<div class="bg-slate-900 rounded-2xl overflow-hidden text-white"><div class="flex items-center justify-between px-4 py-3"><span class="inline-flex items-center gap-2 text-sm font-bold"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse"></span>LIVE، حل مسائل المعايرة</span><button data-close class="p-1 rounded-lg hover:bg-white/10" aria-label="إغلاق"><i data-lucide="x"></i></button></div>
+<div class="aspect-video bg-slate-800 grid place-items-center" dir="ltr"><div class="text-center"><div class="text-2xl font-bold">M₁V₁ = M₂V₂</div><div class="text-amber-300 text-sm mt-2">0.1 × 20 = M₂ × 25</div></div></div>
+<div class="flex items-center justify-between px-4 py-3 text-sm"><span class="flex items-center gap-2"><i data-lucide="users"></i><span id="lvC" class="num">512</span> مشاهد</span><div class="flex gap-2"><button class="p-2 rounded-lg bg-white/10" aria-label="مايك"><i data-lucide="mic"></i></button><button class="p-2 rounded-lg bg-white/10" aria-label="شاشة"><i data-lucide="monitor-up"></i></button><button data-close class="px-3 py-2 rounded-lg bg-rose-600 font-semibold">إنهاء</button></div></div>
+<div class="border-t border-white/10 p-4 space-y-2 text-sm max-h-40 overflow-y-auto">${[['مريم','مستر ليه قسمنا على 25؟'],['آدم','فهمت 🔥'],['كريم','ممكن تعيد الخطوة الأخيرة؟']].map(m=>`<div><span class="font-semibold text-amber-300">${m[0]}:</span> ${m[1]}</div>`).join('')}</div></div>`);
+  let n=512;const iv=setInterval(()=>{const e=$('#lvC');if(!e||$('#modal').hidden)return clearInterval(iv);n+=Math.floor(Math.random()*7);e.textContent=n},1200)}
+
+/* ---------- extra events ---------- */
+document.addEventListener('click',e=>{
+  const t=e.target;let m;
+  if(t.closest('[data-go-landing]')){showLanding();return}
+  if(t.closest('[data-login]')){closeModal();showLogin();return}
+  if(t.closest('[data-register]')){closeModal();showRegister();return}
+  if(m=t.closest('[data-course]')){showCourse(m.dataset.course);return}
+  if(m=t.closest('[data-buy]')){openCheckout(m.dataset.buy);return}
+  if(m=t.closest('[data-pay]')){payMethod=m.dataset.pay;document.querySelectorAll('.pm').forEach(b=>{const on=b===m;b.classList.toggle('border-brand-600',on);b.classList.toggle('bg-brand-50',on);b.classList.toggle('border-slate-200',!on)});$('#payBox').innerHTML=payFields(payMethod);return}
+  if(t.closest('[data-paynow]')){const b=t.closest('[data-paynow]');b.disabled=true;b.textContent='جاري التأكيد…';setTimeout(paySuccess,900);return}
+  if(t.closest('[data-enter-student]')){if($('#app').hidden)enterAs('student');else{closeModal();go('s-home')}return}
+  if(t.closest('[data-close]')||t.id==='modal'){closeModal();return}
+  if(m=t.closest('[data-sp]')){spId=+m.dataset.sp;spTab='overview';go('student-profile');return}
+  if(m=t.closest('[data-tab]')){spTab=m.dataset.tab;go('student-profile');return}
+  if(m=t.closest('[data-chat]')){chatI=+m.dataset.chat;go(view);return}
+  if(m=t.closest('[data-grade]')){const [i,v]=m.dataset.grade.split(':').map(Number);ESSAYS[i].sc=v;go('exam-detail');toast('تم حفظ الدرجة');return}
+  if(m=t.closest('[data-swatch]')){swC=m.dataset.swatch;go('settings');return}
+  if(t.closest('[data-golive]')){openLive();return}
+  if(m=t.closest('[data-toast]')){toast(m.dataset.toast);return}
+  if(m=t.closest('[data-lfilter]')){const g=m.dataset.lfilter;document.querySelectorAll('.lf').forEach(b=>{const on=b===m;b.className='lf rounded-full px-4 py-1.5 '+(on?'bg-slate-900 text-white':'bg-white ring-1 ring-slate-200')});$('#lgrid').innerHTML=COURSES.filter(c=>g==='الكل'||c.grade===g).map(c=>courseCard(c)).join('');icons();return}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+
+/* =====================================================================
+   SMART LAYER: AI assistant, insights, command palette, onboarding, plan
+   ===================================================================== */
+const risk=()=>D.students.map(s=>{const r=[];if(s.avg<65)r.push('درجاته '+s.avg+'%');if(s.att<75)r.push('حضوره '+s.att+'%');if(!s.paid)r.push('اشتراكه متأخر');return {s,r}}).filter(x=>x.r.length);
+const QPOOL={
+  'المعايرة':[{q:'لزم 20 mL من NaOH تركيزه 0.1M لمعايرة 25 mL من HCl. تركيز الحمض يساوي:',o:['0.08 M','0.125 M','0.8 M','0.05 M'],a:0,lvl:'متوسط'},{q:'الدليل المناسب لمعايرة حمض قوي مع قاعدة ضعيفة هو:',o:['الفينولفثالين','الميثيل البرتقالي','عباد الشمس','أزرق بروموثيمول'],a:1,lvl:'صعب'},{q:'نقطة التعادل هي النقطة التي عندها:',o:['يتغير لون الدليل فقط','تتساوى مولات H⁺ و OH⁻','ينتهي الحمض من السحاحة','pH = 0'],a:1,lvl:'سهل'},{q:'كتلة NaOH اللازمة لتحضير 250 mL من محلول 0.2M (Na=23, O=16, H=1):',o:['1 g','2 g','4 g','8 g'],a:1,lvl:'متوسط'}],
+  'الاتزان الكيميائي':[{q:'زيادة الضغط على الاتزان N₂ + 3H₂ ⇌ 2NH₃ تؤدي إلى:',o:['إزاحة الاتزان طرديًا','إزاحته عكسيًا','لا يتأثر','زيادة Kc'],a:0,lvl:'متوسط'},{q:'العامل الوحيد الذي يغيّر قيمة Kc هو:',o:['التركيز','الضغط','درجة الحرارة','العامل الحفاز'],a:2,lvl:'سهل'},{q:'العامل الحفاز في التفاعل المتزن:',o:['يزيد الناتج','يغير موضع الاتزان','يقلل زمن الوصول للاتزان','يغير Kc'],a:2,lvl:'متوسط'},{q:'إذا كانت Kc كبيرة جدًا فهذا يعني أن:',o:['التفاعل لا يحدث','النواتج هي السائدة','المتفاعلات هي السائدة','التفاعل ماص للحرارة'],a:1,lvl:'سهل'}],
+  'العناصر الانتقالية':[{q:'أعلى حالة تأكسد للمنجنيز هي:',o:['+2','+4','+6','+7'],a:3,lvl:'سهل'},{q:'العنصر الذي يشذ توزيعه الإلكتروني في السلسلة الانتقالية الأولى:',o:['التيتانيوم','الحديد','النحاس','الكوبلت'],a:2,lvl:'متوسط'},{q:'سبب تلوّن مركبات العناصر الانتقالية:',o:['امتلاء المستوى d','وجود إلكترونات مفردة في d','كبر الحجم الذري','ارتفاع الكثافة'],a:1,lvl:'متوسط'},{q:'الخام المستخدم في استخلاص الحديد في الفرن العالي:',o:['البوكسيت','الهيماتيت','الجالينا','الكالكوبيريت'],a:1,lvl:'سهل'}],
+};
+let aiGen=[];
+function openAiGen(){openModal(`<div class="p-6 border-b border-slate-100 flex justify-between items-center"><h3 class="font-bold text-lg flex items-center gap-2"><span class="w-9 h-9 rounded-xl bg-slate-900 text-white grid place-items-center"><i data-lucide="sparkles"></i></span>توليد أسئلة بالذكاء الاصطناعي</h3><button data-close class="p-1 rounded-lg hover:bg-slate-100" aria-label="إغلاق"><i data-lucide="x"></i></button></div>
+<div class="p-6 space-y-4"><div class="grid grid-cols-2 gap-3">${field('الموضوع',sel('agT',Object.keys(QPOOL)))}${field('عدد الأسئلة',sel('agN',['2','3','4']))}</div><button id="agGo" class="w-full rounded-xl bg-slate-900 text-white font-semibold py-2.5 flex items-center justify-center gap-2"><i data-lucide="sparkles"></i>ولّد الأسئلة</button><div id="agOut" class="space-y-3"></div><p class="text-[11px] text-center text-slate-400">ديمو: الأسئلة من مجموعة جاهزة، وفي النسخة الكاملة بتتولد من مذكراتك</p></div>`);
+  $('#agGo').onclick=()=>{const out=$('#agOut');out.innerHTML=`<div class="flex items-center gap-2 text-sm text-slate-500 py-4 justify-center"><span class="w-4 h-4 rounded-full border-2 border-amber-500 border-t-transparent animate-spin"></span>بقرأ الباب وبجهّز الأسئلة…</div>`;
+    setTimeout(()=>{aiGen=QPOOL[$('#agT').value].slice(0,+$('#agN').value);out.innerHTML=aiGen.map((b,i)=>`<div class="rounded-xl ring-1 ring-slate-200 p-3 text-sm"><div class="flex justify-between gap-2"><span class="font-medium">${i+1}. ${esc(b.q)}</span>${lvlBadge(b.lvl)}</div><div class="text-xs text-slate-500 mt-2">${b.o.map((o,j)=>j===b.a?`<b class="text-emerald-600">✓ ${esc(o)}</b>`:esc(o)).join('، ')}</div></div>`).join('')+`<button data-ai-addq class="w-full rounded-xl bg-brand-600 text-white font-semibold py-2.5">ضيف ${aiGen.length} أسئلة لبنك الأسئلة</button>`},900)}}
+V.bank=(f=>()=>f().replace(pageHead('بنك الأسئلة',`${D.bank.length} سؤال جاهز للاستخدام في أي امتحان`),pageHead('بنك الأسئلة',`${D.bank.length} سؤال جاهز للاستخدام في أي امتحان`,`<button data-aigen class="inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-semibold text-white bg-slate-900 hover:opacity-90"><i data-lucide="sparkles"></i>ولّد أسئلة بالذكاء الاصطناعي</button>`)))(V.bank);
+
+/* ---- teacher dashboard: smart insights + onboarding ---- */
+let OB=[['ارفع أول حصة','courses',true],['ضيف أسئلة لبنك الأسئلة','bank',true],['اختار لون وشعار المنصة','settings',false],['ولّد أول دفعة أكواد','codes',false],['ادعُ مساعد','assistants',true]];
+function smartRow(){const rk=risk(),done=OB.filter(o=>o[2]).length;
+  return `<div class="grid lg:grid-cols-3 gap-4 mb-4"><div class="lg:col-span-2 rounded-xl bg-white border border-amber-200 overflow-hidden"><div class="flex items-center gap-3 px-5 py-4 bg-amber-50 border-b border-amber-100"><span class="w-9 h-9 rounded-xl bg-slate-900 text-white grid place-items-center"><i data-lucide="sparkles"></i></span><div class="flex-1"><h3 class="font-semibold">تحليل ذكي: ${rk.length} طلاب محتاجين تدخل</h3><p class="text-xs text-slate-500">بناءً على الدرجات والحضور والاشتراك</p></div><button data-ai-ask="مين الطلاب المعرضين للخطر؟" class="text-sm font-medium text-brand-700">اسأل المساعد</button></div>
+  <ul class="divide-y divide-slate-100">${rk.map(x=>`<li class="flex flex-wrap items-center gap-3 px-5 py-3">${avatar(x.s.name)}<div class="flex-1 min-w-[160px]"><button data-sp="${x.s.id}" class="font-medium text-sm hover:text-brand-600">${x.s.name}</button><div class="text-xs text-slate-500">${x.r.join('، ')}</div></div><span class="text-xs text-brand-700 bg-amber-50 rounded-md px-2 py-1">${x.s.avg<65?'اقتراح: حصة مراجعة + اتصال بولي الأمر':'اقتراح: تذكير بالدفع'}</span><button class="text-sm font-semibold text-brand-600" data-toast="تم إرسال رسالة لولي أمر ${x.s.name}">نفّذ</button></li>`).join('')}</ul></div>
+  ${card(`<div class="p-5"><div class="flex justify-between items-center"><h3 class="font-semibold">جهّز منصتك</h3><span class="text-sm font-bold text-brand-600 num">${done}/${OB.length}</span></div><div class="mt-3">${progress(done/OB.length*100)}</div><ul class="mt-4 space-y-1">${OB.map((o,i)=>`<li><button data-ob="${i}" class="w-full flex items-center gap-3 rounded-lg px-2 py-2 text-sm text-right hover:bg-slate-50"><span class="w-5 h-5 rounded-full grid place-items-center shrink-0 ${o[2]?'bg-emerald-500 text-white':'ring-2 ring-slate-300'}">${o[2]?'<i data-lucide="check" style="width:12px;height:12px"></i>':''}</span><span class="flex-1 ${o[2]?'line-through text-slate-400':'font-medium'}">${o[0]}</span><i data-lucide="chevron-left" class="text-slate-300" style="width:15px;height:15px"></i></button></li>`).join('')}</ul></div>`)}</div>`}
+V.dash=(f=>()=>{const h=f(),i=h.indexOf('<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4');return h.slice(0,i)+smartRow()+h.slice(i)})(V.dash);
+
+/* ---- student home: smart plan + gamification ---- */
+let PLAN=[['كمّل حصة المعايرة (فاضل 40 دقيقة)','s-lesson',false,20],['حل واجب المعايرة','s-exam',false,30],['راجع أخطاءك في سؤال Fe³⁺','s-exam',true,10],['احضر لايف 7 م','s-calendar',false,15]];
+function planRow(){const pts=1240+PLAN.filter(p=>p[2]).reduce((a,p)=>a+p[3],0),done=PLAN.filter(p=>p[2]).length;
+  return `<div class="grid lg:grid-cols-3 gap-4 mb-4"><div class="lg:col-span-2 rounded-xl bg-white border border-amber-200 overflow-hidden"><div class="flex items-center gap-3 px-5 py-4 bg-amber-50 border-b border-amber-100"><span class="w-9 h-9 rounded-xl bg-slate-900 text-white grid place-items-center"><i data-lucide="sparkles"></i></span><div class="flex-1"><h3 class="font-semibold">خطة النهارده</h3><p class="text-xs text-slate-500">متظبطة على مستواك ومواعيدك، ${done} من ${PLAN.length} خلصوا</p></div><button data-ai-ask="اعملي خطة مذاكرة للأسبوع" class="text-sm font-medium text-brand-700">خطة الأسبوع</button></div>
+  <ul class="divide-y divide-slate-100">${PLAN.map((p,i)=>`<li class="flex items-center gap-3 px-5 py-3"><button data-plan="${i}" class="w-6 h-6 rounded-full grid place-items-center shrink-0 ${p[2]?'bg-emerald-500 text-white':'ring-2 ring-slate-300 hover:ring-brand-500'}" aria-label="تم">${p[2]?'<i data-lucide="check" style="width:13px;height:13px"></i>':''}</button><span class="flex-1 text-sm ${p[2]?'line-through text-slate-400':'font-medium'}">${p[0]}</span><span class="text-xs font-semibold text-amber-600">+${p[3]} نقطة</span><button data-v="${p[1]}" class="text-sm font-semibold text-brand-600">ابدأ</button></li>`).join('')}</ul></div>
+  <div class="rounded-xl bg-slate-900 text-white p-5"><div class="flex items-center justify-between"><span class="text-sm text-slate-400">نقاطك</span><i data-lucide="zap" class="text-amber-400"></i></div><div class="text-3xl font-bold num mt-1">${fmt(pts)}</div><div class="text-xs text-slate-400 mt-1">المستوى 7، فاضل ${fmt(1500-pts)} نقطة للمستوى 8</div><div class="mt-3 h-2 rounded-full bg-white/10"><div class="h-full rounded-full bg-amber-400" style="width:${(pts-1000)/5}%"></div></div>
+  <div class="flex gap-2 mt-5">${[['flame','17 يوم','bg-orange-500/20 text-orange-300'],['target','5/5','bg-emerald-500/20 text-emerald-300'],['medal','Top 3','bg-amber-500/20 text-amber-300']].map(b=>`<div class="flex-1 rounded-xl ${b[2]} p-3 text-center"><i data-lucide="${b[0]}" class="mx-auto"></i><div class="text-xs font-semibold mt-1">${b[1]}</div></div>`).join('')}</div></div></div>
+  <div class="rounded-xl bg-amber-50 border border-amber-200 p-4 mb-4 flex flex-wrap items-center gap-3"><i data-lucide="lightbulb" class="text-amber-600"></i><div class="flex-1 text-sm text-amber-900"><b>نقطة ضعفك:</b> أسئلة الإلكترونات المفردة (غلطت في 2 من 3). راجع الدقيقة 37 من حصة التوزيع الإلكتروني.</div><button data-ai-ask="اشرحلي الإلكترونات المفردة في Fe³⁺" class="text-sm font-semibold text-amber-800 underline">اشرحهالي</button></div>`}
+V['s-home']=(f=>()=>{const h=f(),i=h.indexOf('<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4');return h.slice(0,i)+planRow()+h.slice(i)})(V['s-home']);
+
+/* ---- AI assistant panel ---- */
+const AI={
+  teacher:{hi:'أهلاً يا أستاذ أحمد. أقدر أحلل أداء الطلاب، أجهّز امتحان، أو أكتبلك إعلان.',sug:['مين الطلاب المعرضين للخطر؟','اعملي امتحان على المعايرة','لخصلي أداء الأسبوع','اكتبلي إعلان حصة تعويضية']},
+  student:{hi:'أهلاً يا بطل. اسألني في أي حاجة في الكيمياء، أو أظبطلك خطة مذاكرة.',sug:['اشرحلي قانون المعايرة','اعملي خطة مذاكرة للأسبوع','اسألني سؤال أختبر نفسي','إيه نقط ضعفي؟']},
+  parent:{hi:'أهلاً بحضرتك. أقدر ألخصلك مستوى يوسف وأقولك تتابع إيه.',sug:['لخصلي مستوى يوسف','إيه الواجبات اللي عليه؟','هو ملتزم بالحضور؟']},
+  admin:{hi:'أهلاً. أقدر ألخصلك حالة المنصة والمدرسين.',sug:['مين المدرسين المتأخرين في الدفع؟','لخصلي نمو الشهر ده']},
+};
+function aiAnswer(q){const has=(...w)=>w.some(x=>q.includes(x));
+  if(role==='teacher'){
+    if(has('خطر','متعثر','ضعاف'))return `لقيت <b>${risk().length} طلاب</b> محتاجين متابعة:<ul class="mt-2 space-y-1">${risk().map(x=>`<li>• <button data-sp="${x.s.id}" class="font-semibold underline">${x.s.name}</button>: ${x.r.join('، ')}</li>`).join('')}</ul><div class="mt-2">أقترح حصة مراجعة للباب الأول ورسالة لأولياء أمورهم.</div><button data-toast="تم إرسال ${risk().length} رسائل واتساب" class="mt-3 rounded-lg bg-brand-600 text-white text-xs font-semibold px-3 py-1.5">ابعت لأولياء الأمور</button>`;
+    if(has('امتحان','أسئلة','سؤال')){aiGen=QPOOL['المعايرة'].slice(0,3);return `جهّزتلك 3 أسئلة على المعايرة:<ol class="mt-2 space-y-2">${aiGen.map((b,i)=>`<li>${i+1}. ${esc(b.q)} <span class="text-emerald-700 font-semibold">(${esc(b.o[b.a])})</span></li>`).join('')}</ol><button data-ai-addq class="mt-3 rounded-lg bg-brand-600 text-white text-xs font-semibold px-3 py-1.5">ضيفهم لبنك الأسئلة</button>`}
+    if(has('لخص','أداء','ملخص'))return `ملخص الأسبوع:<ul class="mt-2 space-y-1"><li>• الإيراد: <b>58,200 ج</b> (أعلى 12% من الأسبوع اللي فات)</li><li>• 570 من 1,240 سلّموا واجب المعايرة (46%)</li><li>• أصعب سؤال: Fe³⁺، 38% بس جاوبوا صح</li><li>• 9 اشتراكات هتنتهي خلال 3 أيام</li></ul><div class="mt-2">أهم حاجة: ابعت تذكير بالواجب قبل لايف النهارده.</div><button data-v="reports" class="mt-3 rounded-lg bg-brand-600 text-white text-xs font-semibold px-3 py-1.5">افتح التقارير</button>`;
+    if(has('إعلان','اعلان'))return `مسودة الإعلان:<div class="mt-2 rounded-lg bg-white ring-1 ring-slate-200 p-3">«يا شباب، فيه حصة تعويضية يوم الجمعة الساعة 1 الظهر في سنتر حلوان لكل اللي فاتته حصة المعايرة. الحضور بنفس الكود.»</div><button data-v="announce" class="mt-3 rounded-lg bg-brand-600 text-white text-xs font-semibold px-3 py-1.5">افتح الإعلانات</button>`;
+  }
+  if(role==='student'){
+    if(has('معايرة','قانون'))return `قانون المعايرة في 3 خطوات:<ol class="mt-2 space-y-1"><li>1. اكتب المعادلة موزونة وهات عدد مولات الحمض (n₁) والقاعدة (n₂).</li><li>2. طبّق: <b dir="ltr">M₁V₁ / n₁ = M₂V₂ / n₂</b></li><li>3. عوّض واحسب المجهول.</li></ol><div class="mt-2">مثال: 20 mL من NaOH 0.1M مع 25 mL HCl ← <b dir="ltr">M = 0.1×20/25 = 0.08 M</b></div><button data-v="s-lesson" class="mt-3 rounded-lg bg-brand-600 text-white text-xs font-semibold px-3 py-1.5">افتح الحصة عند الدقيقة 37</button>`;
+    if(has('خطة','مذاكرة'))return `خطة الأسبوع (ساعة ونص في اليوم):<ul class="mt-2 space-y-1"><li>• <b>السبت:</b> كمّل حصة المعايرة + الواجب</li><li>• <b>الأحد:</b> مراجعة أخطاء الشامل (Fe³⁺ والعامل الحفاز)</li><li>• <b>الثلاثاء:</b> لايف المراجعة 9 م</li><li>• <b>الخميس:</b> حصة الاتزان الكيميائي</li><li>• <b>الجمعة:</b> 20 سؤال من بنك الأسئلة</li></ul><button data-v="s-calendar" class="mt-3 rounded-lg bg-brand-600 text-white text-xs font-semibold px-3 py-1.5">ضيفها للجدول</button>`;
+    if(has('اسألني','اختبر','أختبر'))return `سؤال ليك:<div class="mt-2 font-semibold">العامل الوحيد اللي بيغيّر قيمة Kc هو؟</div><details class="mt-2"><summary class="cursor-pointer text-brand-700 font-semibold">ورّيني الإجابة</summary><div class="mt-1">درجة الحرارة. التركيز والضغط بيغيّروا موضع الاتزان بس، مش قيمة Kc.</div></details>`;
+    if(has('ضعف','Fe','إلكترونات','الإلكترونات'))return `أضعف نقطة عندك: <b>الإلكترونات المفردة</b>.<div class="mt-2">Fe عدده الذري 26 ← <span dir="ltr">[Ar] 3d⁶ 4s²</span>. لما يفقد 3 إلكترونات بيفقد الـ 4s الأول، فيبقى <span dir="ltr">3d⁵</span> = 5 إلكترونات مفردة.</div><div class="mt-2">القاعدة: دايمًا شيل من 4s قبل 3d.</div>`;
+  }
+  if(role==='parent'){
+    if(has('واجب'))return `على يوسف واجب واحد: <b>واجب المعايرة</b>، آخر ميعاد الخميس. باقي الواجبات (16 من 17) متسلمة.`;
+    if(has('حضور','ملتزم'))return `يوسف حضر <b>24 من 25 حصة</b> (96%). غاب مرة واحدة بس يوم 14 أكتوبر.`;
+    return `ملخص يوسف:<ul class="mt-2 space-y-1"><li>• الدرجات: <b>94%</b>، ترتيبه التالت من 1,240</li><li>• الحضور: 96%</li><li>• واجب واحد متأخر (المعايرة)</li></ul><div class="mt-2">المستوى ممتاز. محتاج بس تذكير بمواعيد الواجبات.</div>`;
+  }
+  if(role==='admin'){
+    if(has('متأخر','دفع'))return `مدرس واحد متأخر: <b>مستر عمرو ناجي</b> (باقة Starter، 499 ج، متأخر 19 يوم).<button data-v="a-billing" class="mt-3 block rounded-lg bg-brand-600 text-white text-xs font-semibold px-3 py-1.5">افتح الفواتير</button>`;
+    return `نمو نوفمبر: <b>+14 مدرس</b>، الإيراد المتكرر 312 ألف ج (+12%)، ونسبة الإلغاء نزلت لـ 2.1%.`;
+  }
+  return `دي نسخة تجريبية بردود جاهزة. جرّب واحد من الاقتراحات اللي تحت.`}
+let aiRole='';
+$('#app').insertAdjacentHTML('beforeend',`<button id="aiBtn" class="fixed z-30 bottom-5 left-5 flex items-center gap-2 rounded-full bg-slate-900 text-white font-semibold px-5 py-3 shadow-xl hover:scale-105 transition"><i data-lucide="sparkles"></i><span class="hidden sm:inline">المساعد الذكي</span></button>
+<aside id="aiPanel" class="fixed z-40 bottom-4 left-4 w-[380px] max-w-[calc(100vw-2rem)] h-[560px] max-h-[calc(100vh-2rem)] bg-white rounded-2xl shadow-2xl ring-1 ring-slate-200 flex flex-col overflow-hidden" hidden>
+<div class="flex items-center gap-3 px-4 py-3 bg-slate-900 text-white"><span class="w-9 h-9 rounded-xl bg-white/20 grid place-items-center"><i data-lucide="sparkles"></i></span><div class="flex-1"><div class="font-bold text-sm">المساعد الذكي</div><div class="text-[11px] text-white/80">ديمو بردود جاهزة</div></div><button id="aiClose" class="p-1 rounded-lg hover:bg-white/20" aria-label="إغلاق"><i data-lucide="x"></i></button></div>
+<div id="aiBody" class="flex-1 overflow-y-auto p-4 space-y-3 bg-slate-50 text-sm"></div><div id="aiSug" class="px-3 pt-2 flex flex-wrap gap-1.5"></div>
+<form id="aiF" class="p-3 flex gap-2"><input id="aiIn" type="text" placeholder="اسأل أي حاجة…" class="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-amber-500" required><button class="rounded-lg bg-brand-600 text-white px-3" aria-label="إرسال"><i data-lucide="send"></i></button></form></aside>`);
+function aiBubble(html,me){$('#aiBody').insertAdjacentHTML('beforeend',`<div class="flex ${me?'justify-start':'justify-end'}"><div class="max-w-[88%] rounded-2xl px-3.5 py-2.5 leading-relaxed ${me?'bg-brand-600 text-white rounded-br-sm':'bg-white ring-1 ring-slate-200 rounded-bl-sm'}">${html}</div></div>`);const b=$('#aiBody');b.scrollTop=b.scrollHeight}
+function openAi(){$('#aiPanel').hidden=false;$('#aiBtn').hidden=true;
+  if(aiRole!==role){aiRole=role;$('#aiBody').innerHTML='';aiBubble(AI[role].hi,false);$('#aiSug').innerHTML=AI[role].sug.map(s=>`<button data-ai-ask="${s}" class="rounded-full bg-amber-50 text-brand-700 text-xs font-medium px-3 py-1.5 hover:bg-amber-100">${s}</button>`).join('')}
+  icons()}
+function aiAsk(q){openAi();aiBubble(esc(q),true);
+  $('#aiBody').insertAdjacentHTML('beforeend',`<div id="aiTyping" class="flex justify-end"><div class="bg-white ring-1 ring-slate-200 rounded-2xl px-4 py-3 flex gap-1">${[0,1,2].map(i=>`<span class="w-1.5 h-1.5 rounded-full bg-slate-400 animate-bounce" style="animation-delay:${i*.15}s"></span>`).join('')}</div></div>`);$('#aiBody').scrollTop=1e6;
+  setTimeout(()=>{const t=$('#aiTyping');if(t)t.remove();aiBubble(aiAnswer(q),false)},800)}
+$('#aiF').onsubmit=e=>{e.preventDefault();const q=$('#aiIn').value;$('#aiIn').value='';aiAsk(q)};
+
+/* ---- command palette (Ctrl+K) ---- */
+function paletteItems(){const pages=ROLES[role].nav.flatMap(g=>g[1]).map(([k,ic,l])=>({l,ic,attr:`data-v="${k}"`,kind:'صفحة'}));
+  const st=role==='teacher'?D.students.map(s=>({l:s.name,ic:'user',attr:`data-sp="${s.id}"`,kind:'طالب، '+s.grade})):[];
+  const acts=role==='teacher'?[{l:'ولّد أسئلة بالذكاء الاصطناعي',ic:'sparkles',attr:'data-aigen',kind:'إجراء'},{l:'ابدأ بث لايف',ic:'video',attr:'data-golive',kind:'إجراء'}]:[];
+  return [...acts,...pages,...st]}
+function openPalette(){openModal(`<div class="p-3 border-b border-slate-100 flex items-center gap-2"><i data-lucide="search" class="text-slate-400 mr-2"></i><input id="pq" type="text" placeholder="اكتب اسم صفحة أو طالب…" class="flex-1 py-2 outline-none text-sm"><kbd class="text-[10px] text-slate-400 ring-1 ring-slate-200 rounded px-1.5 py-0.5">Esc</kbd></div><div id="pl2" class="max-h-80 overflow-y-auto p-2"></div>`);
+  const draw=()=>{const q=$('#pq').value.trim();const it=paletteItems().filter(x=>!q||x.l.includes(q)).slice(0,12);
+    $('#pl2').innerHTML=it.map(x=>`<button ${x.attr} class="w-full flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-right hover:bg-brand-50"><span class="w-8 h-8 rounded-lg bg-slate-100 grid place-items-center"><i data-lucide="${x.ic}"></i></span><span class="flex-1 font-medium">${x.l}</span><span class="text-xs text-slate-400">${x.kind}</span></button>`).join('')||'<div class="p-8 text-center text-sm text-slate-400">مفيش نتايج</div>';icons()};
+  $('#pq').oninput=draw;draw();$('#pq').focus()}
+$('#gsearch').setAttribute('readonly','');$('#gsearch').placeholder='ابحث أو اكتب أمر…  Ctrl+K';
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!$('#app').hidden){e.preventDefault();openPalette()}});
+document.addEventListener('click',e=>{const t=e.target;let m;
+  if(t.closest('#gsearch')){openPalette();return}
+  if((m=t.closest('#pl2 button'))&&(m.hasAttribute('data-v')||m.hasAttribute('data-sp')))closeModal();
+  if(t.closest('#aiBtn')){openAi();return}
+  if(t.closest('#aiClose')){$('#aiPanel').hidden=true;$('#aiBtn').hidden=false;return}
+  if(m=t.closest('[data-ai-ask]')){aiAsk(m.dataset.aiAsk);return}
+  if(t.closest('[data-aigen]')){openAiGen();return}
+  if(t.closest('[data-ai-addq]')){D.bank.unshift(...aiGen);closeModal();toast(`تمت إضافة ${aiGen.length} أسئلة لبنك الأسئلة`);if(role==='teacher')go('bank');return}
+  if(m=t.closest('[data-ob]')){const o=OB[+m.dataset.ob];o[2]=true;go(o[1]);return}
+  if(m=t.closest('[data-plan]')){const p=PLAN[+m.dataset.plan];p[2]=!p[2];go('s-home');if(p[2])toast(`برافو! +${p[3]} نقطة`);return}
+});
+
+/* =====================================================================
+   COMPETITIVE LAYER: pricing, SaaS page for teachers, security centre,
+   bubble sheet, transparent payout fees
+   ===================================================================== */
+const PLANS=[
+  ['Starter','499','حتى 100 طالب',['كورسات وامتحانات وبنك أسئلة','فودافون كاش وفوري وإنستاباي وأكواد شحن','علامة مائية وحد الأجهزة','رابط باسمك على hessa.app']],
+  ['Pro','1,499','حتى 300 طالب',['كل مميزات Starter','حضور QR وإدارة السناتر','إشعارات واتساب لولي الأمر','تطبيق موبايل باسمك','5 مساعدين والمساعد الذكي']],
+  ['Center','3,499','حتى 700 طالب',['كل مميزات Pro','أكتر من مدرس وأكتر من فرع','دومين خاص','مساعدين بلا حد وتقارير متقدمة']],
+];
+const planCards=(cta)=>`<div class="grid md:grid-cols-3 gap-4">${PLANS.map((p,i)=>`<div class="bg-white rounded-2xl p-6 flex flex-col ${i===1?'ring-2 ring-brand-600 shadow-xl':'border border-slate-200'}"><div class="flex justify-between items-center"><h3 class="font-bold text-lg">${p[0]}</h3>${i===1?badge('الأكثر طلبًا','brand'):''}</div><div class="mt-4"><span class="text-4xl font-bold num">${p[1]}</span> <span class="text-slate-500 text-sm">ج / شهر</span></div><div class="text-sm font-medium text-slate-700 mt-1">${p[2]}</div><ul class="mt-6 space-y-3 text-sm flex-1">${p[3].map(f=>`<li class="flex items-start gap-2"><i data-lucide="check" class="text-brand-600 shrink-0 mt-0.5" style="width:16px;height:16px"></i>${f}</li>`).join('')}</ul>${cta?`<button data-tsignup="${p[0]}" class="mt-6 w-full rounded-xl font-semibold py-2.5 ${i===1?'bg-brand-600 text-white hover:bg-brand-700':'ring-1 ring-slate-300 hover:bg-slate-50'}">جرّب 14 يوم مجانًا</button>`:''}</div>`).join('')}</div>
+<div class="flex flex-wrap justify-center gap-x-6 gap-y-2 mt-5 text-sm text-slate-600">${['0% عمولة على مبيعاتك','ترقية الباقة في أي وقت','مفيش رسوم إنشاء','إلغاء في أي وقت'].map(x=>`<span class="flex items-center gap-1.5"><i data-lucide="check-circle-2" class="text-emerald-600" style="width:16px;height:16px"></i>${x}</span>`).join('')}<p class="text-center text-sm text-slate-600 mt-3">أكتر من 700 طالب؟ باقة مخصصة بحوالي 5 ج للطالب في الشهر.</p></div>`;
+const CMP=[['سعر باقة الدخول','499 ج','من 400 لـ 999 ج'],['طلاب باقة الدخول','100 طالب','من 80 لـ 300 طالب، ومنصة واحدة بلا حد'],['رسوم الطالب الزيادة','مفيش، بتترقى للباقة الأعلى','من 1 لـ 15 ج للطالب عند بعضهم'],['عمولة على المبيعات','0%','0% عند أغلبهم'],['فوري + فودافون كاش + أكواد شحن','في كل الباقات','مجتمعين عند منصة واحدة بس'],['حضور QR وإشعارات ولي الأمر','من باقة Pro','عند منصة واحدة وأنظمة السناتر'],['تطبيق باسم المدرس','من 1,499 ج','من 2,999 ج عند المنصة اللي بتعلنه'],['تتبع تسريب الفيديو لحد الطالب','علامة مائية بكود + أداة تتبع','غير معلن'],['التسجيل','ذاتي وفوري','عن طريق واتساب عند بعضهم']];
+const cmpTable=()=>card(table(['','حصّة','المعلن عند المنافسين'],CMP.map(r=>`<tr>${td(r[0],'font-medium whitespace-normal')}${td(`<span class="inline-flex items-center gap-1.5 font-semibold text-brand-700"><i data-lucide="check" style="width:15px;height:15px"></i>${r[1]}</span>`,'whitespace-normal bg-brand-50/50')}${td(r[2],'text-slate-600 whitespace-normal')}</tr>`).join(''))+`<p class="px-4 py-3 text-xs text-slate-500 border-t border-slate-100">عمود المنافسين من الأسعار والمميزات المعلنة على مواقع 7 منصات في مصر يوم 20 نوفمبر 2026، وممكن تتغير. أسعار حصّة مقترحة للديمو.</p>`);
+V['a-plans']=()=>pageHead('الباقات','حدود الطلاب محسوبة بحيث كل طالب يغطي تكلفة بث الفيديو (حوالي 3 ج في الشهر)')+planCards(false)+`<h2 class="text-lg font-bold mt-10 mb-4">مقارنة مع السوق</h2>`+cmpTable();
+ROLES.teacher.nav[4][1].push(['security','shield-check','مركز الحماية']);
+
+/* ---- SaaS page for teachers ---- */
+function showSaas(){['#app','#login','#register'].forEach(s=>$(s).hidden=true);$('#landing').hidden=false;
+  $('#landing').innerHTML=`<header class="sticky top-0 z-20 bg-white/90 backdrop-blur border-b border-slate-100"><div class="max-w-6xl mx-auto h-16 flex items-center gap-4" style="${gutter}"><span class="w-9 h-9 rounded-xl bg-brand-600 text-white grid place-items-center font-bold">ح</span><span class="font-bold text-lg">حصّة</span><span class="text-xs text-slate-500 hidden sm:inline">منصات للمدرسين</span><div class="mr-auto flex gap-2"><button data-go-landing class="rounded-lg px-3 py-2 text-sm font-semibold text-slate-600 hover:bg-slate-100">شوف منصة مدرس</button><button data-tsignup="Pro" class="rounded-lg px-4 py-2 text-sm font-semibold bg-brand-600 text-white hover:bg-brand-700">ابدأ مجانًا</button></div></div></header>
+<section class="bg-slate-900 text-white relative overflow-hidden"><div class="relative max-w-6xl mx-auto py-20 text-center" style="${gutter}"><span class="inline-flex rounded-full bg-white/10 ring-1 ring-white/20 px-3 py-1 text-xs font-semibold">لمدرسي الثانوية والسناتر في مصر</span>
+<h1 class="mt-5 text-4xl sm:text-5xl font-bold leading-tight">منصتك باسمك في 5 دقايق<br><span class="text-amber-300">وكل جنيه بتبيعه ليك</span></h1>
+<p class="mt-5 text-lg text-slate-300 max-w-2xl mx-auto">فيديو محمي، امتحانات، أكواد شحن، فوري وفودافون كاش، حضور QR، وواتساب لولي الأمر. اشتراك ثابت و0% عمولة.</p>
+<div class="mt-8 flex flex-wrap justify-center gap-3"><button data-tsignup="Pro" class="rounded-xl bg-white text-slate-900 font-semibold px-6 py-3">جرّب 14 يوم مجانًا</button><a href="#sp-price" class="rounded-xl ring-1 ring-white/30 font-semibold px-6 py-3 hover:bg-white/10">شوف الأسعار</a></div>
+<p class="mt-4 text-sm text-slate-400">من غير كارت بنكي، وننقلك طلابك من منصتك القديمة بملف Excel</p></div></section>
+<section class="max-w-6xl mx-auto py-16" style="${gutter}"><div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">${[['shield-check','تتبع التسريب','كل فيديو عليه كود الطالب. لو اتسرب، تعرف مين سرّبه.','bg-rose-50 text-rose-600'],['wallet','فلوسك يوميًا','تحويل يومي من غير حد أدنى، ورسوم كل طريقة دفع مكتوبة قدامك.','bg-emerald-50 text-emerald-600'],['scan-line','تصحيح بابل شيت','صوّر ورق الامتحان بالموبايل والدرجات تتسجل لوحدها.','bg-amber-50 text-amber-600'],['sparkles','مساعد ذكي','يطلّعلك الطلاب المتعثرين ويجهّزلك امتحان في دقيقة.','bg-amber-50 text-brand-600']].map(f=>`<div class="bg-white rounded-2xl border border-slate-200 p-6"><span class="w-12 h-12 rounded-xl ${f[3]} grid place-items-center"><i data-lucide="${f[0]}"></i></span><h3 class="font-bold mt-4">${f[1]}</h3><p class="text-sm text-slate-600 mt-2 leading-relaxed">${f[2]}</p></div>`).join('')}</div></section>
+<section id="sp-price" class="bg-slate-50 py-16"><div class="max-w-6xl mx-auto" style="${gutter}"><div class="text-center mb-10"><h2 class="text-3xl font-bold">سعر واحد واضح</h2><p class="text-slate-600 mt-2">كل وسائل الدفع المصرية في كل الباقات</p></div>${planCards(true)}</div></section>
+<section class="max-w-6xl mx-auto py-16" style="${gutter}"><h2 class="text-3xl font-bold text-center mb-8">حصّة مقابل المتاح في السوق</h2>${cmpTable()}</section>
+<footer class="border-t border-slate-100 py-8 text-center text-sm text-slate-500">© 2026 حصّة، نسخة تجريبية</footer>`;
+  icons();window.scrollTo(0,0)}
+function openTSignup(plan){openModal(`<div class="p-6 border-b border-slate-100 flex justify-between items-center"><div><h3 class="font-bold text-lg">اعمل منصتك</h3><p class="text-xs text-slate-500">باقة ${plan}، 14 يوم تجربة مجانًا</p></div><button data-close class="p-1 rounded-lg hover:bg-slate-100" aria-label="إغلاق"><i data-lucide="x"></i></button></div>
+<form id="tsF" class="p-6 space-y-4">${field('اسمك زي ما هيظهر للطلاب',inp('tsN','مثال: أ/ أحمد سامي','text','required'))}<div class="grid grid-cols-2 gap-3">${field('المادة',sel('tsS',['كيمياء','فيزياء','أحياء','رياضيات','عربي','إنجليزي','مادة تانية']))}${field('موبايلك',inp('tsP','01xxxxxxxxx','tel','dir="ltr" required'))}</div>
+${field('رابط منصتك',`<div class="flex rounded-lg border border-slate-300 overflow-hidden text-sm" dir="ltr"><input id="tsU" required placeholder="your-name" class="flex-1 px-3 py-2 outline-none min-w-0"><span class="bg-slate-50 px-3 py-2 text-slate-500 border-l border-slate-300">.hessa.app</span></div>`)}
+<label class="flex items-start gap-2 text-sm text-slate-600"><input type="checkbox" id="tsM" class="mt-0.5 accent-brand-600">عندي طلاب على منصة تانية وعايز أنقلهم بملف Excel</label>
+<button class="w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3">أنشئ المنصة</button><p class="text-xs text-center text-slate-500">ديمو: هتدخل على لوحة مدرس تجريبية</p></form>`);
+  $('#tsF').onsubmit=e=>{e.preventDefault();const mig=$('#tsM').checked;enterAs('teacher');toast(mig?'منصتك جاهزة. ارفع ملف الطلاب من صفحة الطلاب':'منصتك جاهزة، باقي 14 يوم في التجربة')}}
+
+/* ---- security centre: leak tracing ---- */
+const SEC_EV=[['عمر طارق السيد',10233,'محاولة دخول من جهاز ثالث','منذ 4 أيام','red'],['سلمى عادل رمضان',10236,'نفس الحساب مفتوح من محافظتين في نفس الوقت','أمس','red'],['كريم أشرف فؤاد',10235,'محاولة تسجيل شاشة على تطبيق أندرويد (اتمنعت)','منذ يومين','amber'],['جنى هشام كمال',10238,'شاهد حصة المعايرة 3 مرات (الحد الأقصى)','منذ 3 أيام','slate']];
+V.security=()=>pageHead('مركز الحماية','اعرف مين بيشارك حسابه، ولو فيديو اتسرب اعرف مصدره')+
+`<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">${stat('أجهزة مرفوضة','37','هذا الشهر','smartphone')}${stat('محاولات تسجيل شاشة','112','اتمنعت على التطبيق','video-off')}${stat('حسابات موقوفة','3','مشاركة حساب','user-x',false)}${stat('فيديوهات عليها علامة مائية','100%','كود الطالب على كل مشاهدة','shield-check')}</div>
+<div class="grid lg:grid-cols-3 gap-4 mt-4"><div>${cardH('تتبع فيديو متسرب',`<p class="text-sm text-slate-600 mb-4">لو لقيت حصة ليك على تليجرام، اكتب الكود اللي ظاهر على الفيديو ونقولك مين صاحب الحساب.</p><form id="lkF" class="flex gap-2">${inp('lkC','مثال: 10233','text','dir="ltr" required inputmode="numeric"')}<button class="rounded-lg bg-brand-600 text-white text-sm font-semibold px-4 whitespace-nowrap">تتبّع</button></form><div id="lkR" class="mt-4"></div><p class="text-xs text-slate-500 mt-4">تسجيل الشاشة ما بيتمنعش بالكامل على المتصفح عند أي منصة، عشان كده التتبع بالكود هو خط الدفاع التاني.</p>`)}</div>
+<div class="lg:col-span-2">${cardH('نشاط مشكوك فيه',`<ul class="divide-y divide-slate-100 -my-3">${SEC_EV.map(e=>`<li class="flex flex-wrap items-center gap-3 py-3">${avatar(e[0])}<div class="flex-1 min-w-[180px]"><button data-sp="${e[1]}" class="font-medium text-sm hover:text-brand-600">${e[0]}</button><div class="text-xs text-slate-500">${e[2]}</div></div><span class="text-xs text-slate-500">${e[3]}</span>${badge(e[4]==='red'?'خطر':e[4]==='amber'?'تحذير':'معلومة',e[4])}${e[4]==='red'?`<button class="text-sm font-semibold text-rose-600" data-toast="تم إيقاف حساب ${e[0]} مؤقتًا">إيقاف</button>`:''}</li>`).join('')}</ul>`)}</div></div>`;
+A.security=()=>{$('#lkF').onsubmit=e=>{e.preventDefault();const s=D.students.find(x=>String(x.id)===$('#lkC').value.trim());
+  $('#lkR').innerHTML=s?`<div class="rounded-xl bg-rose-50 ring-1 ring-rose-200 p-4"><div class="flex items-center gap-3">${avatar(s.name,'w-10 h-10')}<div class="flex-1"><div class="font-bold text-sm">${s.name}</div><div class="text-xs text-slate-600">${s.grade}، ${s.group}، كود ${s.id}</div></div></div><div class="text-xs text-slate-600 mt-3">آخر مشاهدة للحصة: 5 نوفمبر 9:14 م من Samsung A54</div><div class="flex gap-2 mt-3"><button class="flex-1 rounded-lg bg-rose-600 text-white text-sm font-semibold py-2" data-toast="تم إيقاف حساب ${s.name}">إيقاف الحساب</button><button data-sp="${s.id}" class="flex-1 rounded-lg ring-1 ring-slate-300 bg-white text-sm font-semibold py-2">ملف الطالب</button></div></div>`:`<div class="rounded-xl bg-slate-50 p-4 text-sm text-slate-600">مفيش طالب بالكود ده. جرّب كود من 10231 لـ 10238.</div>`;icons()}};
+
+/* ---- bubble sheet ---- */
+function openBubble(){const row=(n,a)=>`<div class="flex items-center gap-1.5"><span class="w-5 text-[11px] text-slate-500 num">${n}</span>${[0,1,2,3].map(i=>`<span class="w-4 h-4 rounded-full ring-1 ring-slate-400 ${i===a?'bg-slate-800':''}"></span>`).join('')}</div>`;
+  openModal(`<div class="p-6 border-b border-slate-100 flex justify-between items-center"><h3 class="font-bold text-lg flex items-center gap-2"><i data-lucide="scan-line"></i>تصحيح بابل شيت</h3><button data-close class="p-1 rounded-lg hover:bg-slate-100" aria-label="إغلاق"><i data-lucide="x"></i></button></div>
+<div class="p-6 space-y-4"><div class="grid grid-cols-2 gap-4 items-start"><div class="rounded-xl ring-1 ring-slate-200 bg-amber-50/40 p-4"><div class="text-xs font-semibold mb-3">ورقة الطالب، كود 10231</div><div class="grid grid-cols-2 gap-x-4 gap-y-1.5" dir="ltr">${[1,2,2,1,2,0,3,1,2,2].map((a,i)=>row(i+1,a)).join('')}</div></div>
+<div id="bbR" class="text-sm"><div class="flex items-center gap-2 text-slate-600"><span class="w-4 h-4 rounded-full border-2 border-brand-600 border-t-transparent animate-spin"></span>بقرأ الورقة…</div></div></div>
+<p class="text-xs text-slate-500">ديمو: في النسخة الكاملة بتصوّر الورق بكاميرا الموبايل، وكل ورقة بتتصحح في ثانية.</p></div>`);
+  setTimeout(()=>{const r=$('#bbR');if(!r)return;r.innerHTML=`<div class="rounded-xl bg-emerald-50 ring-1 ring-emerald-200 p-4"><div class="text-xs text-slate-600">يوسف محمد عبد الله</div><div class="text-3xl font-bold num mt-1">9 / 10</div><div class="text-xs text-slate-600 mt-1">غلط في سؤال 6</div></div><ul class="mt-3 space-y-1.5 text-xs text-slate-600"><li>✓ الدرجة اتسجلت في ملف الطالب</li><li>✓ رسالة واتساب اتبعتت لولي الأمر</li></ul><button class="mt-4 w-full rounded-lg bg-brand-600 text-white font-semibold py-2" data-toast="جاهز للورقة التالية">الورقة التالية (185 باقيين)</button>`},1100)}
+V.exams=(f=>()=>f().replace('<div class="flex flex-wrap gap-2">','<div class="flex flex-wrap gap-2">'+btn('<i data-lucide="scan-line"></i>صحّح بابل شيت','data-bubble','sec')))(V.exams);
+
+/* ---- payments: transparent fees ---- */
+V.payments=(f=>()=>f()+`<div class="mt-4">${cardH('رسوم الدفع وتحويل أرباحك',`<div class="grid lg:grid-cols-2 gap-6"><div>${table(['طريقة الدفع','رسوم البوابة','عمولة حصّة'],[['كود شحن من السنتر','0%'],['فودافون كاش','1%'],['إنستاباي','0.5%'],['فوري','2%'],['كارت بنكي','2.75%']].map(r=>`<tr>${td(r[0],'font-medium')}${td(r[1],'num')}${td('0%','num font-semibold text-emerald-600')}</tr>`).join(''))}<p class="text-xs text-slate-500 mt-3 px-4">نسب البوابات أرقام توضيحية للديمو، والنسب الفعلية بتتحدد مع كل بوابة.</p></div>
+<ul class="space-y-4 text-sm">${[['calendar-clock','تحويل يومي','أرباح كل يوم بتتحول لحسابك تاني يوم شغل.'],['banknote','من غير حد أدنى للسحب','أي مبلغ بيتحول.'],['receipt','كشف حساب مفصّل','كل عملية ورسومها وصافي اللي وصلك.']].map(x=>`<li class="flex gap-3"><span class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 grid place-items-center shrink-0"><i data-lucide="${x[0]}"></i></span><div><div class="font-semibold">${x[1]}</div><div class="text-slate-600">${x[2]}</div></div></li>`).join('')}</ul></div>`)}</div>`)(V.payments);
+
+document.addEventListener('click',e=>{const t=e.target;let m;
+  if(t.closest('[data-saas]')){showSaas();return}
+  if(m=t.closest('[data-tsignup]')){openTSignup(m.dataset.tsignup);return}
+  if(t.closest('[data-bubble]')){openBubble();return}
+});
+
+/* =====================================================================
+   COMPLETION LAYER: working forms, course wizard, student extras,
+   admin tenant page, multi-child parent
+   ===================================================================== */
+const mHead=(t,sub='')=>`<div class="p-6 border-b border-slate-100 flex justify-between items-center"><div><h3 class="font-bold text-lg">${t}</h3>${sub?`<p class="text-xs text-slate-500">${sub}</p>`:''}</div><button type="button" data-close class="p-2 rounded-lg hover:bg-slate-100" aria-label="إغلاق"><i data-lucide="x"></i></button></div>`;
+function formModal(title,body,label,onSubmit,sub=''){openModal(mHead(title,sub)+`<form id="fmF" class="p-6 space-y-4">${body}<button class="w-full rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold py-3">${label}</button></form>`);
+  $('#fmF').onsubmit=e=>{e.preventDefault();onSubmit()}}
+const val=id=>$('#'+id).value.trim();
+const two=(a,b)=>`<div class="grid grid-cols-2 gap-3">${a}${b}</div>`;
+
+/* ---- exams: build from the bank ---- */
+let NEWEX=[];
+function openNewExam(){formModal('امتحان جديد',field('اسم الامتحان',inp('neT','مثال: كويز الاتزان الكيميائي','text','required'))+two(field('الصف',sel('neG',['3 ث','2 ث','1 ث'])),field('المدة',sel('neD',['20 د','45 د','60 د','مفتوح'])))+
+  `<div><div class="flex justify-between items-center mb-2"><span class="text-sm font-medium text-slate-700">الأسئلة من البنك</span><button type="button" id="neAll" class="text-sm font-semibold text-brand-600">اختار الكل</button></div><div class="max-h-56 overflow-y-auto rounded-xl ring-1 ring-slate-200 divide-y divide-slate-100">${D.bank.map((b,i)=>`<label class="flex items-start gap-3 p-3 text-sm cursor-pointer hover:bg-slate-50"><input type="checkbox" name="neQ" ${i<3?'checked':''} class="mt-0.5 accent-brand-600"><span class="flex-1">${esc(b.q)}</span>${lvlBadge(b.lvl)}</label>`).join('')}</div></div>
+  <label class="flex items-center gap-2 text-sm"><input type="checkbox" checked class="accent-brand-600">ترتيب عشوائي للأسئلة والاختيارات</label>`,'انشر الامتحان',()=>{const n=document.querySelectorAll('[name=neQ]:checked').length;if(!n){toast('اختار سؤال واحد على الأقل');return}
+    NEWEX.unshift([val('neT'),val('neG'),n,val('neD')]);closeModal();go('exams');toast('الامتحان اتنشر للطلاب')});
+  $('#neAll').onclick=()=>document.querySelectorAll('[name=neQ]').forEach(c=>c.checked=true)}
+V.exams=(f=>()=>f().replace(/onclick="toast\([^"]*\)"/,'data-newexam').replace('<tbody class="divide-y divide-slate-100">','<tbody class="divide-y divide-slate-100">'+NEWEX.map(r=>`<tr class="bg-brand-50/40">${td(esc(r[0]),'font-medium')}${td(r[1])}${td(r[2],'num')}${td(r[3])}${td('0','num')}${td('—')}${td(badge('اتنشر دلوقتي','brand'))}</tr>`).join('')))(V.exams);
+
+/* ---- students: add + export ---- */
+function openAddStudent(){formModal('إضافة طالب',field('الاسم',inp('asN','الاسم ثلاثي','text','required'))+two(field('موبايل الطالب',inp('asP','01xxxxxxxxx','tel','dir="ltr" required')),field('موبايل ولي الأمر',inp('asPP','01xxxxxxxxx','tel','dir="ltr" required')))+two(field('الصف',sel('asG',['3 ث','2 ث','1 ث'])),field('المجموعة',sel('asGr',['أونلاين',...GROUPS.map(g=>g.name)]))),'ضيف الطالب',()=>{
+  const id=Math.max(...D.students.map(s=>s.id))+1;D.students.unshift({id,name:val('asN'),grade:val('asG'),group:val('asGr'),paid:false,avg:0,att:0});closeModal();go('students');toast('اتضاف الطالب بكود '+id)})}
+function openExport(){const csv='الكود,الاسم,الصف,المجموعة,المتوسط,الحضور,الاشتراك\n'+D.students.map(s=>[s.id,s.name,s.grade,s.group,s.avg+'%',s.att+'%',s.paid?'مدفوع':'متأخر'].join(',')).join('\n');
+  openModal(mHead('تصدير الطلاب',D.students.length+' طالب بصيغة CSV تفتح في Excel')+`<div class="p-6 space-y-4"><textarea id="exT" readonly rows="8" class="w-full rounded-xl border border-slate-300 p-3 text-xs font-mono" dir="rtl">${esc(csv)}</textarea><button id="exC" class="w-full rounded-xl bg-brand-600 text-white font-semibold py-3">انسخ البيانات</button></div>`);
+  $('#exC').onclick=()=>{const t=$('#exT');t.select();(navigator.clipboard?navigator.clipboard.writeText(t.value):Promise.reject()).then(()=>toast('اتنسخت')).catch(()=>toast('حدد النص وانسخه يدويًا'))}}
+V.students=(f=>()=>f().replace(/onclick="toast\([^"]*\)"/,'data-export').replace(/onclick="toast\([^"]*\)"/,'data-addstudent'))(V.students);
+
+/* ---- assistants ---- */
+let ASSIST=[['منة الله سعيد',[1,1,1,0],'منذ 10 د'],['محمود رأفت',[1,0,1,0],'منذ ساعة'],['سارة عصام',[0,1,0,0],'أمس']];
+const PERMS=['تصحيح الواجبات','الرد على الأسئلة','الحضور','الأكواد والفلوس'];
+V.assistants=()=>pageHead('المساعدين','كل مساعد يشوف بس اللي تسمحله بيه',btn('<i data-lucide="user-plus"></i>دعوة مساعد','data-addassist'))+
+card(table(['المساعد',...PERMS,'آخر نشاط',''],ASSIST.map((a,i)=>`<tr>${td(`<div class="flex items-center gap-3">${avatar(a[0])}<span class="font-medium">${esc(a[0])}</span></div>`)}${a[1].map((x,j)=>td(`<input type="checkbox" data-perm="${i}:${j}" ${x?'checked':''} class="accent-brand-600" aria-label="${PERMS[j]}">`)).join('')}${td(a[2],'text-slate-500')}${td(`<button data-rmassist="${i}" class="text-sm font-semibold text-rose-600">إزالة</button>`)}</tr>`).join('')));
+function openAddAssist(){formModal('دعوة مساعد',field('الاسم',inp('aaN','','text','required'))+field('الموبايل',inp('aaP','01xxxxxxxxx','tel','dir="ltr" required'))+`<div class="text-sm font-medium text-slate-700">الصلاحيات</div><div class="grid grid-cols-2 gap-2 text-sm">${PERMS.map((p,i)=>`<label class="flex items-center gap-2 rounded-lg ring-1 ring-slate-200 p-3"><input type="checkbox" name="aaPm" ${i<2?'checked':''} class="accent-brand-600">${p}</label>`).join('')}</div>`,'ابعت الدعوة',()=>{
+  ASSIST.push([val('aaN'),[...document.querySelectorAll('[name=aaPm]')].map(c=>+c.checked),'لسه ما دخلش']);closeModal();go('assistants');toast('اتبعتت دعوة SMS')},'هتوصله رسالة فيها رابط الدخول')}
+
+/* ---- live sessions ---- */
+let LIVES=[['لايف: حل مسائل المعايرة','النهارده 7:00 م',640,true],['مراجعة الباب الأول','الثلاثاء 9:00 م',812,false],['أسئلة وأجوبة مفتوحة','الجمعة 8:00 م',290,false]];
+V.live=()=>pageHead('الحصص اللايف','بث مباشر لكل الطلاب أو لمجموعة معينة',btn('<i data-lucide="plus"></i>جدولة لايف','data-addlive'))+
+`<div class="grid md:grid-cols-3 gap-4 mb-6">${LIVES.map(l=>card(`<div class="p-5"><div class="flex justify-between items-start">${l[3]?'<span class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600"><span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>يبدأ قريب</span>':badge('مجدول','brand')}<i data-lucide="video" class="text-slate-300"></i></div><h3 class="font-bold mt-3">${esc(l[0])}</h3><div class="text-sm text-slate-500 mt-1">${esc(l[1])}</div><div class="text-xs text-slate-400 mt-3">${fmt(l[2])} طالب مسجل</div>${l[3]?'<button data-golive class="mt-4 w-full rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold py-2.5">ابدأ البث</button>':'<button class="mt-4 w-full rounded-lg ring-1 ring-slate-200 text-sm font-semibold py-2.5 hover:bg-slate-50" data-toast="تم إرسال تذكير للطلاب">ابعت تذكير</button>'}</div>`)).join('')}</div>`+calendar();
+function openAddLive(){formModal('جدولة لايف',field('عنوان اللايف',inp('alT','مثال: مراجعة ليلة الامتحان','text','required'))+two(field('اليوم',sel('alD',DAYS)),field('الساعة',sel('alH',['4:00 م','6:00 م','7:00 م','9:00 م'])))+field('يحضره',sel('alA',['كل الطلاب','كل طلاب 3 ث','كل طلاب 2 ث',...GROUPS.map(g=>g.name)]))+`<label class="flex items-center gap-2 text-sm"><input type="checkbox" checked class="accent-brand-600">ابعت تذكير قبلها بساعة</label>`,'جدوِل',()=>{
+  LIVES.push([val('alT'),val('alD')+' '+val('alH'),0,false]);EVENTS.push([DAYS.indexOf(val('alD')),val('alH'),'لايف: '+val('alT'),'bg-rose-100 text-rose-800']);closeModal();go('live');toast('اللايف اتجدول واتبعت إشعار للطلاب')})}
+
+/* ---- groups ---- */
+V.groups=(f=>()=>f().replace('data-toast="متاح في النسخة الكاملة"','data-addgroup'))(V.groups);
+function openAddGroup(){formModal('مجموعة جديدة',field('اسم السنتر أو المجموعة',inp('agN','مثال: سنتر شبرا','text','required'))+field('العنوان',inp('agA','','text','required'))+two(field('المواعيد',inp('agD','السبت والثلاثاء','text','required')),field('الساعة',sel('agH',['1:00 م','4:00 م','5:00 م','6:00 م'])))+two(field('عدد الأماكن',inp('agC','','number','value="150" min="10" required')),field('المساعد',sel('agS',ASSIST.map(a=>a[0])))),'ضيف المجموعة',()=>{
+  GROUPS.push({name:val('agN'),addr:val('agA'),days:val('agD'),time:val('agH'),st:0,cap:+val('agC'),asst:val('agS')});closeModal();go('groups');toast('المجموعة اتضافت')})}
+
+/* ---- header notifications ---- */
+function openNotifs(){const items={teacher:[['clipboard-list','42 طالب ما حلوش واجب المعايرة','منذ ساعة','students'],['message-square','18 سؤال جديد من الطلاب','منذ ساعتين','messages'],['shield-alert','محاولة دخول من جهاز ثالث','منذ 4 أيام','security']],student:[['file-check','نتيجة الشامل: 5/5','منذ ساعتين','s-results'],['video','اللايف 7:00 م النهارده','منذ 3 ساعات','s-calendar'],['pen-line','واجب مقالي جديد','أمس','s-homework']],parent:[['map-pin','يوسف حضر حصة المعايرة','النهارده 6:02 م','p-home'],['receipt','اشتراك ديسمبر مستحق يوم 1','أمس','p-pay']],admin:[['life-buoy','تذكرة عاجلة من مستر هاني','منذ 3 ساعات','a-tickets'],['receipt','فاتورتين متأخرين','أمس','a-billing']]}[role];
+  openModal(mHead('الإشعارات')+`<div class="divide-y divide-slate-100">${items.map(n=>`<button data-v="${n[3]}" data-closeafter class="w-full flex items-center gap-3 p-4 text-right hover:bg-slate-50"><span class="w-10 h-10 rounded-xl bg-brand-50 text-brand-600 grid place-items-center shrink-0"><i data-lucide="${n[0]}"></i></span><span class="flex-1"><span class="block text-sm font-semibold">${n[1]}</span><span class="block text-xs text-slate-500">${n[2]}</span></span><i data-lucide="chevron-left" class="text-slate-400"></i></button>`).join('')}</div>`)}
+(b=>{if(b){b.removeAttribute('onclick');b.setAttribute('data-notifs','')}})(document.querySelector('header button[aria-label="الإشعارات"]'));
+
+/* ---- course wizard ---- */
+let CW;const cwReset=()=>CW={step:0,title:'',grade:'3 ث',desc:'',price:250,per:'شهريًا',free:true,lessons:[],coupons:[],up:0};cwReset();
+const CWS=['البيانات','المحتوى','السعر والخصومات','المراجعة والنشر'];
+function cwSave(){const g=id=>$('#'+id);if(g('cwT')){CW.title=g('cwT').value;CW.grade=g('cwG').value;CW.desc=g('cwDs').value}if(g('cwP')){CW.price=+g('cwP').value||0;CW.per=g('cwPer').value;CW.free=g('cwF').checked}}
+V['course-new']=()=>{let b='';
+  if(CW.step===0)b=`<div class="space-y-4 max-w-xl">${field('اسم الكورس',inp('cwT','مثال: كيمياء 3 ث — الترم الثاني','text',`value="${esc(CW.title)}"`))}${field('الصف',`<select id="cwG" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">${['3 ث','2 ث','1 ث'].map(x=>`<option ${x===CW.grade?'selected':''}>${x}</option>`).join('')}</select>`)}${field('وصف قصير',`<textarea id="cwDs" rows="3" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="الطالب هيتعلم إيه في الكورس ده؟">${esc(CW.desc)}</textarea>`)}</div>`;
+  if(CW.step===1)b=`<div class="grid lg:grid-cols-2 gap-6"><div class="space-y-4">${field('اسم الحصة',inp('cwL','مثال: الحصة الأولى — الأحماض والقواعد'))}<div class="rounded-xl border-2 border-dashed border-slate-300 p-6 text-center"><i data-lucide="upload-cloud" class="mx-auto text-slate-400" style="width:30px;height:30px"></i><div class="text-sm text-slate-600 mt-2">فيديو الحصة (MP4 لحد 4 جيجا)</div><button type="button" id="cwUp" class="mt-3 rounded-lg bg-brand-600 text-white text-sm font-semibold px-4 py-2" ${CW.up?'disabled':''}>ارفع الفيديو</button>${CW.up?`<div class="mt-4"><div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div id="cwBar" class="h-full bg-brand-600" style="width:${CW.up}%"></div></div><div id="cwPct" class="text-xs text-slate-500 mt-1 num">${CW.up}%</div></div>`:''}</div><p class="text-xs text-slate-500">ديمو: الرفع محاكاة. في النسخة الكاملة الفيديو بيتشفّر ويتحط عليه العلامة المائية تلقائيًا.</p></div>
+    <div><div class="text-sm font-medium text-slate-700 mb-2">الحصص (${CW.lessons.length})</div>${CW.lessons.length?`<ul class="rounded-xl ring-1 ring-slate-200 divide-y divide-slate-100">${CW.lessons.map((l,i)=>`<li class="flex items-center gap-3 p-3 text-sm"><span class="w-6 text-slate-400 num">${i+1}</span><i data-lucide="play-circle" class="text-brand-600"></i><span class="flex-1 font-medium">${esc(l)}</span>${i?`<button data-cwup="${i}" class="p-2 rounded-lg hover:bg-slate-100" aria-label="لفوق"><i data-lucide="arrow-up" style="width:16px;height:16px"></i></button>`:''}<button data-cwrm="${i}" class="p-2 rounded-lg hover:bg-rose-50 text-rose-600" aria-label="حذف"><i data-lucide="trash-2" style="width:16px;height:16px"></i></button></li>`).join('')}</ul>`:`<div class="rounded-xl bg-slate-50 p-8 text-center text-sm text-slate-500">لسه مفيش حصص. اكتب اسم الحصة وارفع الفيديو.</div>`}</div></div>`;
+  if(CW.step===2)b=`<div class="grid lg:grid-cols-2 gap-6"><div class="space-y-4">${two(field('السعر (ج)',inp('cwP','','number',`value="${CW.price}" min="0"`)),field('الدفع',`<select id="cwPer" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">${['شهريًا','مرة واحدة','لكل حصة'].map(x=>`<option ${x===CW.per?'selected':''}>${x}</option>`).join('')}</select>`))}<label class="flex items-center justify-between gap-4 rounded-xl ring-1 ring-slate-200 p-4"><span><span class="block text-sm font-medium">أول حصة مجانًا</span><span class="block text-xs text-slate-500">الطالب يجرب قبل ما يشترك</span></span><input id="cwF" type="checkbox" ${CW.free?'checked':''} class="accent-brand-600"></label></div>
+    <div><div class="text-sm font-medium text-slate-700 mb-2">كوبونات الخصم</div><div class="flex gap-2">${inp('cwC','الكود: مثال EARLY','text','dir="ltr"')}<select id="cwCp" class="rounded-lg border border-slate-300 px-2 text-sm bg-white"><option>10%</option><option>20%</option><option>50%</option></select><button type="button" id="cwCa" class="rounded-lg bg-slate-900 text-white text-sm font-semibold px-4">ضيف</button></div><div class="flex flex-wrap gap-2 mt-3">${CW.coupons.map((c,i)=>`<span class="inline-flex items-center gap-2 rounded-lg bg-amber-50 ring-1 ring-amber-200 px-3 py-1.5 text-sm font-semibold" dir="ltr">${esc(c[0])}، ${c[1]}<button data-cwcr="${i}" aria-label="حذف" class="text-slate-500">×</button></span>`).join('')||'<span class="text-sm text-slate-500">مفيش كوبونات</span>'}</div></div></div>`;
+  if(CW.step===3)b=`<div class="grid lg:grid-cols-2 gap-6 items-start"><div class="max-w-sm">${courseCard({id:'x',title:CW.title||'كورس بدون اسم',grade:CW.grade,price:CW.price,per:CW.per,lessons:CW.lessons.length,hours:Math.round(CW.lessons.length*1.5),rating:'جديد',grad:'bg-sky-700',f:'Kc',tag:'جديد'},'data-none')}</div><ul class="space-y-3 text-sm">${[[CW.title,'اسم الكورس مكتوب'],[CW.lessons.length,'فيه حصة واحدة على الأقل'],[CW.price>0,'السعر متحدد']].map(c=>`<li class="flex items-center gap-2"><span class="w-6 h-6 rounded-full grid place-items-center text-white ${c[0]?'bg-emerald-500':'bg-rose-500'}"><i data-lucide="${c[0]?'check':'x'}" style="width:14px;height:14px"></i></span>${c[1]}</li>`).join('')}<li class="text-slate-600 pt-2">بعد النشر الكورس هيظهر في صفحتك الرئيسية وفي متجر الطلاب.</li></ul></div>`;
+  return `<button data-v="courses" class="text-sm text-slate-500 hover:text-slate-900 flex items-center gap-1 mb-4"><i data-lucide="arrow-right" style="width:15px;height:15px"></i>الكورسات</button>`+pageHead('كورس جديد','4 خطوات وتنشره')+
+  card(`<div class="flex items-center gap-2 px-6 py-4 border-b border-slate-100 overflow-x-auto">${CWS.map((s,i)=>`<div class="flex items-center gap-2 shrink-0 ${i<=CW.step?'text-brand-700 font-semibold':'text-slate-500'}"><span class="w-7 h-7 rounded-full grid place-items-center text-xs ${i<CW.step?'bg-emerald-500 text-white':i===CW.step?'bg-brand-600 text-white':'bg-slate-100'}">${i<CW.step?'✓':i+1}</span><span class="text-sm">${s}</span>${i<3?'<span class="w-8 h-px bg-slate-200 mx-1"></span>':''}</div>`).join('')}</div><div class="p-6">${b}</div>
+  <div class="flex justify-between px-6 py-4 border-t border-slate-100">${CW.step?btn('السابق','data-cwprev','sec'):'<span></span>'}${CW.step<3?btn('التالي','data-cwnext'):btn('<i data-lucide="rocket"></i>انشر الكورس','data-cwpub')}</div>`)};
+A['course-new']=()=>{const up=$('#cwUp');if(up)up.onclick=()=>{const name=val('cwL');if(!name){toast('اكتب اسم الحصة الأول');return}CW.up=1;const iv=setInterval(()=>{if(view!=='course-new')return clearInterval(iv);CW.up=Math.min(100,CW.up+9);const bar=$('#cwBar');if(bar){bar.style.width=CW.up+'%';$('#cwPct').textContent=CW.up+'%'}else go('course-new');if(CW.up>=100){clearInterval(iv);CW.lessons.push(name);CW.up=0;go('course-new');toast('الفيديو اترفع واتشفّر')}},160);go('course-new');$('#cwL').value=name};
+  const ca=$('#cwCa');if(ca)ca.onclick=()=>{const c=val('cwC').toUpperCase();if(!c){toast('اكتب كود الكوبون');return}cwSave();CW.coupons.push([c,$('#cwCp').value]);go('course-new')}};
+V.courses=(f=>()=>f().replace('<div class="flex flex-wrap gap-2">','<div class="flex flex-wrap gap-2">'+btn('<i data-lucide="plus"></i>كورس جديد','data-newcourse')).replace('<div class="grid lg:grid-cols-3 gap-4">',`<div class="grid sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-6">${COURSES.map((c,i)=>`<div class="rounded-xl border ${i===COURSES.findIndex(x=>x.id==='c3')?'border-brand-600 ring-2 ring-brand-100':'border-slate-200'} bg-white p-4"><div class="flex items-center gap-3"><span class="w-10 h-10 rounded-lg ${c.grad} text-white text-xs font-bold grid place-items-center shrink-0" dir="ltr">${c.f}</span><div class="min-w-0"><div class="font-semibold text-sm truncate">${esc(c.title)}</div><div class="text-xs text-slate-500 num">${fmt(c.students)} طالب، ${c.price} ج</div></div></div></div>`).join('')}</div><div class="grid lg:grid-cols-3 gap-4">`))(V.courses);
+
+/* ---- student: homework, notes, results, profile ---- */
+let HW={text:'',img:null,done:false},NOTES='37:05 — القانون: M₁V₁/n₁ = M₂V₂/n₂ ولازم أوزن المعادلة الأول.';
+ROLES.student.nav[0][1].push(['s-homework','pen-line','الواجبات'],['s-results','list-checks','نتايجي']);ROLES.student.nav[1][1].push(['s-profile','user','الملف الشخصي']);
+V['s-homework']=()=>pageHead('واجب المعايرة','سؤال مقالي، آخر ميعاد الخميس 11:59 م',HW.done?badge('اتسلّم','green'):badge('باقي يومين','red'))+
+`<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2">${card(`<div class="p-6"><div class="text-xs text-slate-500">السؤال</div><p class="font-semibold mt-1 leading-relaxed">لزم 20 mL من محلول NaOH تركيزه 0.1M لمعايرة 25 mL من حمض HCl. احسب تركيز الحمض، ووضّح خطوات الحل.</p>
+${HW.done?`<div class="mt-6 rounded-xl bg-emerald-50 ring-1 ring-emerald-200 p-4"><div class="font-semibold text-emerald-800 flex items-center gap-2"><i data-lucide="check-circle-2"></i>الواجب اتسلّم</div><p class="text-sm text-slate-700 mt-2 whitespace-pre-wrap" dir="auto">${esc(HW.text)||'(إجابة بالصورة)'}</p>${HW.img?`<img src="${HW.img}" alt="صورة الحل" class="mt-3 rounded-lg max-h-56">`:''}<p class="text-xs text-slate-500 mt-3">في انتظار تصحيح المستر. هيوصلك إشعار بالدرجة.</p><button id="hwEdit" class="mt-3 text-sm font-semibold text-brand-600">عدّل الإجابة</button></div>`:
+`<form id="hwF" class="mt-6 space-y-4">${field('إجابتك',`<textarea id="hwT" rows="5" dir="auto" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="اكتب خطوات الحل…">${esc(HW.text)}</textarea>`)}
+<div><div class="text-sm font-medium text-slate-700 mb-1">أو ارفع صورة الحل من الكراسة</div><label class="flex items-center gap-3 rounded-xl border-2 border-dashed border-slate-300 p-4 cursor-pointer hover:border-brand-500"><i data-lucide="image-plus" class="text-slate-400"></i><span class="text-sm text-slate-600 flex-1">${HW.img?'الصورة اتحملت. دوس عشان تغيرها':'اختار صورة'}</span><input id="hwI" type="file" accept="image/*" class="sr-only"></label>${HW.img?`<img src="${HW.img}" alt="معاينة" class="mt-3 rounded-lg max-h-48">`:''}</div>
+<button class="rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-semibold px-6 py-3">سلّم الواجب</button></form>`}</div>`)}</div>
+<div class="space-y-4">${cardH('الواجبات',`<ul class="space-y-3 text-sm">${[['واجب المعايرة',HW.done?'اتسلّم':'مطلوب',HW.done?'green':'red'],['واجب الشقوق الحامضية','9/10','green'],['واجب خواص العناصر','10/10','green']].map(x=>`<li class="flex justify-between gap-2"><span>${x[0]}</span>${badge(x[1],x[2])}</li>`).join('')}</ul>`)}<div class="rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900 flex gap-3"><i data-lucide="lightbulb" class="text-amber-600 shrink-0"></i><div>محتاج مساعدة؟ <button data-ai-ask="اشرحلي قانون المعايرة" class="font-semibold underline">اسأل المساعد الذكي</button> يشرحلك القانون من غير ما يحل السؤال.</div></div></div></div>`;
+A['s-homework']=()=>{const f=$('#hwF');if(f){f.onsubmit=e=>{e.preventDefault();HW.text=$('#hwT').value.trim();if(!HW.text&&!HW.img){toast('اكتب الإجابة أو ارفع صورة');return}HW.done=true;go('s-homework');toast('الواجب اتسلّم، +30 نقطة')};
+  $('#hwI').onchange=e=>{const file=e.target.files[0];if(!file)return;HW.text=$('#hwT').value;const r=new FileReader();r.onload=()=>{HW.img=r.result;go('s-homework')};r.readAsDataURL(file)}}
+  const ed=$('#hwEdit');if(ed)ed.onclick=()=>{HW.done=false;go('s-homework')}};
+V['s-lesson']=(f=>()=>{const mk=cardH('أسئلة على الحصة','\u0001').split('\u0001')[0];return f().replace(mk,cardH('ملاحظاتي',`<textarea id="ntT" rows="3" dir="auto" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="اكتب ملاحظة وهتتحفظ مع الحصة…">${esc(NOTES)}</textarea><div class="flex justify-between items-center mt-3"><span class="text-xs text-slate-500">ملاحظاتك بتظهرلك إنت بس</span><button id="ntS" class="rounded-lg bg-slate-900 text-white text-sm font-semibold px-4 py-2">احفظ</button></div>`)+'<div class="h-4"></div>'+mk)})(V['s-lesson']);
+A['s-lesson']=(f=>()=>{f();$('#ntS').onclick=()=>{NOTES=$('#ntT').value;toast('الملاحظة اتحفظت')}})(A['s-lesson']);
+V['s-results']=()=>pageHead('نتايجي','كل امتحاناتك وواجباتك في مكان واحد')+`<div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">${stat('المتوسط العام','94%','4%+ عن الشهر اللي فات','bar-chart-3')}${stat('امتحانات اتحلت','5','من 5','file-check')}${stat('أحسن ترتيب','#3','في الامتحان الشامل','trophy')}</div>`+
+card(table(['الامتحان','التاريخ','الدرجة','الترتيب','متوسط الدفعة',''],[['شامل الباب الأول','31 أكتوبر','39/40','#3','78%'],['كويز الشقوق الحامضية','24 أكتوبر','14/15','#12','84%'],['شهر سبتمبر','30 سبتمبر','26/30','#20','72%'],['كويز خواص العناصر','18 سبتمبر','10/10','#1','80%'],['كويز التوزيع الإلكتروني','10 سبتمبر','9/10','#8','76%']].map(r=>`<tr class="hover:bg-slate-50">${td(r[0],'font-medium')}${td(r[1],'text-slate-500')}${td(r[2],'num font-semibold')}${td(r[3],'num')}${td(r[4],'num text-slate-500')}${td('<button data-v="s-exam" class="text-sm font-semibold text-brand-600">راجع الإجابات</button>')}</tr>`).join('')));
+let DEV=[['smartphone','Samsung A54، Android','الجهاز ده'],['laptop','Windows، Chrome','آخر دخول: أمس']];
+V['s-profile']=()=>pageHead('الملف الشخصي','بياناتك وأجهزتك')+`<div class="grid lg:grid-cols-2 gap-4">${cardH('البيانات',`<form id="pfF" class="space-y-4"><div class="flex items-center gap-4">${avatar(ROLES.student.name,'w-16 h-16')}<div><div class="font-bold">${esc(ROLES.student.name)}</div><div class="text-sm text-slate-500">كود 10231، 3 ث</div></div></div>${field('الاسم',inp('pfN','','text',`value="${esc(ROLES.student.name)}" required`))}${two(field('موبايلك',inp('pfP','','tel','dir="ltr" value="01012345231"')),field('موبايل ولي الأمر',inp('pfPP','','tel','dir="ltr" value="01098765110"')))}${field('المدرسة',inp('pfS','','text','value="المعادي الثانوية بنين"'))}<button class="rounded-xl bg-brand-600 text-white font-semibold px-6 py-2.5">احفظ</button></form>`)}
+<div class="space-y-4">${cardH('الأجهزة المسجلة <span class="text-xs font-normal text-slate-500">'+DEV.length+' من 2</span>',`<ul class="divide-y divide-slate-100 -my-3">${DEV.map((d,i)=>`<li class="flex items-center gap-3 py-3"><span class="w-10 h-10 rounded-xl bg-slate-100 grid place-items-center"><i data-lucide="${d[0]}"></i></span><div class="flex-1"><div class="text-sm font-medium">${d[1]}</div><div class="text-xs text-slate-500">${d[2]}</div></div>${i?`<button data-rmdev="${i}" class="text-sm font-semibold text-rose-600">إزالة</button>`:badge('الحالي','green')}</li>`).join('')}</ul><p class="text-xs text-slate-500 mt-4">تغيير الجهاز مسموح مرة واحدة في الشهر.</p>`)}
+${cardH('الأمان',`<div class="flex items-center justify-between gap-4"><div><div class="text-sm font-medium">كلمة المرور</div><div class="text-xs text-slate-500">آخر تغيير: 12 سبتمبر</div></div>${btn('غيّرها','data-reset','sec')}</div>`)}</div></div>`;
+A['s-profile']=()=>{$('#pfF').onsubmit=e=>{e.preventDefault();ROLES.student.name=val('pfN');go('s-profile');toast('البيانات اتحفظت')}};
+
+/* ---- password reset with OTP ---- */
+function openReset(step=0,phone=''){const steps=[
+  ()=>field('رقم الموبايل المسجل',inp('rsP','01xxxxxxxxx','tel','dir="ltr" required')),
+  ()=>`<p class="text-sm text-slate-600">بعتنالك كود على <b dir="ltr">${esc(phone)}</b></p><div class="flex gap-2 justify-center" dir="ltr">${[0,1,2,3].map(i=>`<input data-otp="${i}" inputmode="numeric" maxlength="1" required aria-label="رقم ${i+1}" class="w-12 h-14 text-center text-xl font-bold rounded-xl border border-slate-300 outline-none focus:border-brand-600">`).join('')}</div><p class="text-xs text-center text-slate-500">ديمو: أي 4 أرقام</p>`,
+  ()=>field('كلمة المرور الجديدة',inp('rsN','','password','dir="ltr" required minlength="6"'))+field('تأكيدها',inp('rsN2','','password','dir="ltr" required minlength="6"'))+'<p id="rsE" class="text-sm text-rose-600" hidden>الكلمتين مش زي بعض</p>'];
+  formModal('استرجاع كلمة المرور',steps[step](),['ابعت الكود','تأكيد','احفظ'][step],()=>{
+    if(step===0)return openReset(1,val('rsP'));if(step===1)return openReset(2,phone);
+    if(val('rsN')!==val('rsN2')){$('#rsE').hidden=false;return}closeModal();toast('كلمة المرور اتغيرت')},`خطوة ${step+1} من 3`);
+  const o=[...document.querySelectorAll('[data-otp]')];o.forEach((x,i)=>x.oninput=()=>{x.value=x.value.replace(/\D/g,'');if(x.value&&o[i+1])o[i+1].focus()});(o[0]||$('#fmF input')).focus()}
+showLogin=(f=>function(){f();if(!$('#lgForgot'))$('#lgErr').insertAdjacentHTML('afterend','<button type="button" id="lgForgot" data-reset class="text-sm font-semibold text-brand-600">نسيت كلمة المرور؟</button>')})(showLogin);
+
+/* ---- admin: tenant page ---- */
+const CAP={Starter:100,Pro:300,Center:700},PRICE={Starter:499,Pro:1499,Center:3499};let tnI=0;
+V['a-tenants']=()=>pageHead('المدرسين المشتركين','دوس على أي مدرس عشان تشوف تفاصيله',btn('<i data-lucide="plus"></i>إضافة مدرس','data-addtenant'))+
+card(table(['المدرس / السنتر','الدومين','المادة','الباقة','الطلاب','الاشتراك الشهري','الحالة'],D.tenants.map((t,i)=>`<tr class="hover:bg-slate-50 cursor-pointer" data-tn="${i}">${td(`<div class="flex items-center gap-3">${avatar(t.name)}<span class="font-medium">${esc(t.name)}</span></div>`)}${td(`<span dir="ltr" class="text-slate-500">${esc(t.sub)}.hessa.app</span>`)}${td(esc(t.subj))}${td(badge(t.plan,'brand'))}${td(fmt(t.st),'num')}${td(fmt(t.mrr)+' ج','num')}${td(badge(t.status,t.status==='نشط'?'green':t.status==='تجربة'?'amber':'red'))}</tr>`).join('')));
+V['a-tenant']=()=>{const t=D.tenants[tnI],cap=CAP[t.plan]||t.st,over=t.st>cap;
+  return `<button data-v="a-tenants" class="text-sm text-slate-500 hover:text-slate-900 flex items-center gap-1 mb-4"><i data-lucide="arrow-right" style="width:15px;height:15px"></i>كل المدرسين</button>`+
+  card(`<div class="p-6 flex flex-wrap items-center gap-4">${avatar(t.name,'w-16 h-16')}<div class="flex-1 min-w-[200px]"><h1 class="text-xl font-bold">${esc(t.name)}</h1><div class="text-sm text-slate-500" dir="ltr" style="text-align:right">${esc(t.sub)}.hessa.app</div></div>${badge(t.status,t.status==='نشط'?'green':t.status==='تجربة'?'amber':'red')}${btn('<i data-lucide="log-in"></i>ادخل كمدرس','data-impersonate','sec')}<button data-tnstat class="rounded-lg px-3.5 py-2 text-sm font-semibold ${t.status==='موقوف'?'bg-emerald-600 text-white':'bg-rose-50 text-rose-700 ring-1 ring-rose-200'}">${t.status==='موقوف'?'فعّل الحساب':'أوقف الحساب'}</button></div>`,'mb-4')+
+  `<div class="grid lg:grid-cols-3 gap-4"><div class="lg:col-span-2 space-y-4">${cardH('الاستهلاك',`<div class="flex justify-between text-sm mb-2"><span>الطلاب</span><span class="num font-semibold ${over?'text-rose-600':''}">${fmt(t.st)} / ${t.plan==='مخصصة'?'حسب الاتفاق':fmt(cap)}</span></div><div class="h-2 rounded-full bg-slate-100 overflow-hidden"><div class="h-full rounded-full ${over?'bg-rose-500':'bg-brand-600'}" style="width:${Math.min(100,t.st/cap*100)}%"></div></div>${over?'<p class="text-sm text-rose-600 mt-2">عدّى حد الباقة. محتاج ترقية.</p>':''}
+  <div class="grid grid-cols-3 gap-3 mt-5">${[['بث الشهر ده',fmt(Math.round(t.st*11))+' GB'],['تكلفة البث التقديرية',fmt(Math.round(t.st*3))+' ج'],['هامش الربح',fmt(t.mrr-Math.round(t.st*3))+' ج']].map(x=>`<div class="rounded-xl bg-slate-50 p-3"><div class="text-xs text-slate-500">${x[0]}</div><div class="font-bold num mt-1 ${x[1].startsWith('-')?'text-rose-600':''}">${x[1]}</div></div>`).join('')}</div><p class="text-xs text-slate-500 mt-3">التكلفة محسوبة على 11 جيجا و3 ج للطالب في الشهر (تقدير).</p>`)}
+  ${cardH('الفواتير',table(['الفاتورة','الشهر','المبلغ','الحالة'],['نوفمبر','أكتوبر','سبتمبر'].map((m,i)=>`<tr>${td('INV-'+(2611-i*100)+'-0'+(41+tnI),'font-mono text-xs')}${td(m)}${td(fmt(t.mrr)+' ج','num')}${td(badge(i===0&&t.status==='متأخر'?'متأخرة':'مدفوعة',i===0&&t.status==='متأخر'?'red':'green'))}</tr>`).join('')))}</div>
+  <div>${cardH('الباقة',`<form id="tnF" class="space-y-4">${field('الباقة الحالية',`<select id="tnP" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">${['Starter','Pro','Center','مخصصة'].map(p=>`<option ${p===t.plan?'selected':''}>${p}</option>`).join('')}</select>`)}<div class="text-sm text-slate-600">الاشتراك الحالي: <b class="num">${fmt(t.mrr)} ج</b> في الشهر</div><button class="w-full rounded-xl bg-brand-600 text-white font-semibold py-2.5">غيّر الباقة</button></form>`)}</div></div>`};
+A['a-tenant']=()=>{$('#tnF').onsubmit=e=>{e.preventDefault();const t=D.tenants[tnI];t.plan=val('tnP');t.mrr=PRICE[t.plan]||t.st*5;go('a-tenant');toast('الباقة اتغيرت لـ '+t.plan)}};
+function openAddTenant(){formModal('إضافة مدرس',field('الاسم',inp('atN','مثال: أ/ خالد منصور','text','required'))+two(field('المادة',sel('atS',['كيمياء','فيزياء','أحياء','رياضيات','عربي','إنجليزي'])),field('الباقة',sel('atP',['Starter','Pro','Center'])))+field('الرابط',`<div class="flex rounded-lg border border-slate-300 overflow-hidden text-sm" dir="ltr"><input id="atU" required placeholder="name" class="flex-1 px-3 py-2 outline-none min-w-0"><span class="bg-slate-50 px-3 py-2 text-slate-500 border-l border-slate-300">.hessa.app</span></div>`),'أنشئ الحساب',()=>{
+  D.tenants.unshift({name:val('atN'),sub:val('atU'),subj:val('atS'),plan:val('atP'),st:0,mrr:PRICE[val('atP')],status:'تجربة'});closeModal();go('a-tenants');toast('الحساب اتعمل على تجربة 14 يوم')})}
+
+/* ---- parent: more than one child ---- */
+const KIDS=[{n:'يوسف محمد',g:'كيمياء 3 ث',avg:94,att:96,hw:'16 / 17',rank:'#3 من 1,240',grades:[88,92,85,96,97],note:'مستواه ممتاز، محتاج بس يلتزم بمواعيد الواجبات.'},{n:'ملك محمد',g:'كيمياء 1 ث',avg:81,att:88,hw:'9 / 12',rank:'#96 من 640',grades:[70,78,74,85,81],note:'بتتحسن كل شهر. 3 واجبات متأخرة محتاجة متابعة.'}];let kidI=0;
+V['p-home']=()=>{const k=KIDS[kidI];return `<div class="flex gap-2 mb-4">${KIDS.map((x,i)=>`<button data-kid="${i}" class="flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-semibold ${i===kidI?'bg-emerald-700 text-white':'bg-white ring-1 ring-slate-200 text-slate-700'}">${avatar(x.n,'w-7 h-7')}${x.n.split(' ')[0]}</button>`).join('')}</div>`+
+  banner('متابعة '+k.n,k.g+' مع أ/ أحمد سامي، آخر تحديث النهارده 10:12 ص',wbtn('<i data-lucide="message-square"></i>كلّم المدرس','data-v="p-msg"'),'bg-emerald-700')+
+  `<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">${stat('الحضور',k.att+'%','من أول الترم','calendar-check')}${stat('متوسط الدرجات',k.avg+'%','الترتيب '+k.rank,'bar-chart-3')}${stat('الواجبات',k.hw,'اتسلّم','clipboard-list',k.avg>90)}${stat('الاشتراك','مدفوع','لحد 30 نوفمبر','badge-check')}</div>
+  <div class="grid lg:grid-cols-2 gap-4 mt-4">${cardH('درجات الامتحانات',bars(k.grades,['كويز 1','كويز 2','شهر سبتمبر','كويز 3','الشامل']))}${cardH('ملاحظة المدرس',`<div class="flex gap-3">${avatar('أحمد')}<p class="text-sm text-slate-700 leading-relaxed">${k.note}</p></div>`)}</div>`};
+
+document.addEventListener('click',e=>{const t=e.target;let m;
+  if(t.closest('[data-newexam]')){openNewExam();return}
+  if(t.closest('[data-addstudent]')){openAddStudent();return}
+  if(t.closest('[data-export]')){openExport();return}
+  if(t.closest('[data-addassist]')){openAddAssist();return}
+  if(m=t.closest('[data-rmassist]')){ASSIST.splice(+m.dataset.rmassist,1);go('assistants');toast('اتشال المساعد');return}
+  if(m=t.closest('[data-perm]')){const [i,j]=m.dataset.perm.split(':').map(Number);ASSIST[i][1][j]=+m.checked;toast('الصلاحية اتحدثت');return}
+  if(t.closest('[data-addlive]')){openAddLive();return}
+  if(t.closest('[data-addgroup]')){openAddGroup();return}
+  if(t.closest('[data-notifs]')){openNotifs();return}
+  if(t.closest('[data-closeafter]')){closeModal();return}
+  if(t.closest('[data-newcourse]')){cwReset();go('course-new');return}
+  if(t.closest('[data-cwnext]')){cwSave();if(CW.step===0&&!CW.title.trim()){toast('اكتب اسم الكورس');return}if(CW.step===1&&!CW.lessons.length){toast('ضيف حصة واحدة على الأقل');return}CW.step++;go('course-new');return}
+  if(t.closest('[data-cwprev]')){cwSave();CW.step--;go('course-new');return}
+  if(m=t.closest('[data-cwrm]')){CW.lessons.splice(+m.dataset.cwrm,1);go('course-new');return}
+  if(m=t.closest('[data-cwup]')){const i=+m.dataset.cwup;[CW.lessons[i-1],CW.lessons[i]]=[CW.lessons[i],CW.lessons[i-1]];go('course-new');return}
+  if(m=t.closest('[data-cwcr]')){cwSave();CW.coupons.splice(+m.dataset.cwcr,1);go('course-new');return}
+  if(t.closest('[data-cwpub]')){if(!CW.title||!CW.lessons.length||CW.price<=0){toast('كمّل البيانات الناقصة الأول');return}COURSES.unshift({id:'n'+COURSES.length,title:CW.title,grade:CW.grade,price:CW.price,per:CW.per,lessons:CW.lessons.length,hours:Math.round(CW.lessons.length*1.5),students:0,rating:'جديد',grad:'bg-sky-700',f:'Kc',tag:'جديد'});go('courses');toast('الكورس اتنشر وظهر في صفحتك ومتجر الطلاب');return}
+  if(t.closest('[data-reset]')){openReset();return}
+  if(m=t.closest('[data-rmdev]')){DEV.splice(+m.dataset.rmdev,1);go('s-profile');toast('الجهاز اتشال');return}
+  if(m=t.closest('[data-tn]')){tnI=+m.dataset.tn;go('a-tenant');return}
+  if(t.closest('[data-tnstat]')){const x=D.tenants[tnI];x.status=x.status==='موقوف'?'نشط':'موقوف';go('a-tenant');toast(x.status==='موقوف'?'الحساب اتوقف':'الحساب اتفعّل');return}
+  if(t.closest('[data-impersonate]')){enterAs('teacher');toast('داخل كـ '+D.tenants[tnI].name+' (ديمو)');return}
+  if(t.closest('[data-addtenant]')){openAddTenant();return}
+  if(m=t.closest('[data-kid]')){kidI=+m.dataset.kid;go('p-home');return}
+});
+
+/* ---- Google Meet meetings + automatic recording into the video library ---- */
+let GM={mail:'ahmed.samy@gmail.com',auto:true,dest:-1},MT=null,mtIv=null,
+RECS=[{t:'مراجعة الباب الأول',d:'الثلاثاء 3 نوفمبر',dur:'1:48:20',size:'1.3 GB',att:812,st:'ready',p:100,to:'الباب الأول: العناصر الانتقالية'},
+      {t:'أسئلة وأجوبة قبل الامتحان',d:'الجمعة 30 أكتوبر',dur:'58:12',size:'720 MB',att:290,st:'ready',p:100,to:null}];
+const meetCode=i=>['kxq-vmtd-rpa','bnh-qwzu-sye','hfd-xkpo-jtm','wsa-cyre-nvb','pzu-gqik-dml'][i%5];
+const gmLogo='<span class="w-9 h-9 rounded-lg bg-emerald-50 text-emerald-700 grid place-items-center shrink-0"><i data-lucide="video"></i></span>';
+const recRow=(r,i)=>`<li class="flex flex-wrap items-center gap-3 px-5 py-4"><span class="w-24 h-14 rounded-lg bg-slate-900 text-white grid place-items-center shrink-0"><i data-lucide="${r.st==='ready'?'play':'loader'}"></i></span>
+<div class="flex-1 min-w-[180px]"><div class="font-semibold text-sm">${esc(r.t)}</div><div class="text-xs text-slate-500 mt-0.5">${r.d}، ${r.dur}، ${r.size}، ${fmt(r.att)} طالب حضروا</div>${r.st==='ready'?`<div class="mt-1.5">${r.to?badge('في الكورس: '+esc(r.to),'green'):badge('في المكتبة فقط','slate')}</div>`:`<div class="mt-2 max-w-xs"><div class="flex justify-between text-xs text-slate-500 mb-1"><span>التسجيل بيتجهز…</span><span class="num" id="recP${i}">${r.p}%</span></div><div class="h-1.5 rounded-full bg-slate-100 overflow-hidden"><div id="recB${i}" class="h-full bg-brand-600" style="width:${r.p}%"></div></div></div>`}</div>
+${r.st==='ready'?`<div class="flex gap-2"><button data-recplay="${i}" class="rounded-lg ring-1 ring-slate-200 px-3 py-2 text-sm font-semibold hover:bg-slate-50">شغّل</button>${r.to?'':`<button data-recadd="${i}" class="rounded-lg bg-brand-600 hover:bg-brand-700 text-white px-3 py-2 text-sm font-semibold">ضيفه لكورس</button>`}</div>`:''}</li>`;
+V.live=()=>pageHead('الحصص اللايف','ميتنج Google Meet من جوه المنصة، وبيتسجل وينزل في مكتبة الفيديوهات لوحده',btn('<i data-lucide="plus"></i>جدولة ميتنج','data-addlive'))+
+card(`<div class="p-5 flex flex-wrap items-center gap-4">${gmLogo}<div class="flex-1 min-w-[200px]"><div class="font-semibold text-sm">Google Meet متصل ${badge('متصل','green')}</div><div class="text-xs text-slate-500 mt-0.5" dir="ltr" style="text-align:right">${GM.mail}</div></div>
+<label class="flex items-center gap-2 text-sm"><input id="gmAuto" type="checkbox" ${GM.auto?'checked':''} class="accent-brand-600" style="width:18px;height:18px">سجّل كل ميتنج تلقائي</label>
+<label class="flex items-center gap-2 text-sm">التسجيل ينزل في<select id="gmDest" class="rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white"><option value="-1">مكتبة الفيديوهات فقط</option>${D.chapters.map((c,i)=>`<option value="${i}" ${GM.dest===i?'selected':''}>${c.t}</option>`).join('')}</select></label></div>
+<div class="px-5 py-3 border-t border-slate-100 bg-slate-50 text-xs text-slate-600 flex items-center gap-2 rounded-b-2xl"><i data-lucide="info" style="width:16px;height:16px"></i>التسجيل بتعمله المنصة نفسها، فمش محتاج اشتراك Google Workspace مدفوع. حساب Gmail العادي كفاية.</div>`)+
+`<div class="grid md:grid-cols-3 gap-4 my-6">${LIVES.map((l,i)=>card(`<div class="p-5"><div class="flex justify-between items-start">${l[3]?'<span class="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600"><span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>يبدأ قريب</span>':badge('مجدول','brand')}${GM.auto?'<span class="inline-flex items-center gap-1 text-xs text-slate-500"><span class="w-2 h-2 rounded-full bg-rose-500"></span>هيتسجل</span>':''}</div><h3 class="font-bold mt-3">${esc(l[0])}</h3><div class="text-sm text-slate-500 mt-1">${esc(l[1])}</div><div class="text-xs text-slate-400 mt-3">${fmt(l[2])} طالب مسجل</div>
+<div class="mt-3 flex items-center gap-2 rounded-lg bg-slate-50 ring-1 ring-slate-200 px-3 py-2"><span class="flex-1 text-xs num truncate" dir="ltr">meet.google.com/${meetCode(i)}</span><button data-toast="اللينك اتنسخ" class="text-xs font-semibold text-brand-700 px-1 py-1">نسخ</button></div>
+${l[3]?`<button data-meet="${i}" class="mt-4 w-full rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-sm font-semibold py-2.5">ابدأ الميتنج</button>`:`<div class="mt-4 grid grid-cols-2 gap-2"><button data-meet="${i}" class="rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold py-2.5">ابدأ دلوقتي</button><button class="rounded-lg ring-1 ring-slate-200 text-sm font-semibold py-2.5 hover:bg-slate-50" data-toast="تم إرسال تذكير للطلاب">ابعت تذكير</button></div>`}</div>`)).join('')}</div>`+
+card(`<div class="px-5 py-4 border-b border-slate-100 flex justify-between items-center"><div><h3 class="font-semibold">مكتبة التسجيلات</h3><div class="text-xs text-slate-500 mt-0.5">كل ميتنج بيخلص بينزل هنا، وتقدر تضيفه كحصة في أي كورس</div></div><span class="text-xs text-slate-500 num">${RECS.length} تسجيل</span></div><ul class="divide-y divide-slate-100">${RECS.map(recRow).join('')}</ul>`)+`<div class="mt-6">${calendar()}</div>`;
+A.live=()=>{$('#gmAuto').onchange=e=>{GM.auto=e.target.checked;go('live');toast(GM.auto?'التسجيل التلقائي اشتغل':'التسجيل التلقائي اتقفل')};$('#gmDest').onchange=e=>{GM.dest=+e.target.value;toast(GM.dest<0?'التسجيلات هتنزل في المكتبة':'التسجيلات هتنزل في الكورس على طول')};recTick()};
+function recTick(){clearInterval(recTick.iv);recTick.iv=setInterval(()=>{const ps=RECS.filter(r=>r.st==='proc');if(!ps.length)return clearInterval(recTick.iv);
+  ps.forEach(r=>{r.p=Math.min(100,r.p+7);const i=RECS.indexOf(r);if(r.p>=100){r.st='ready';if(r.dest>=0){const ch=D.chapters[r.dest];ch.lessons.push({t:r.t+' (تسجيل لايف)',type:'فيديو',dur:r.dur,views:0});r.to=ch.t}
+      if(view==='live')go('live');toast(r.to?'التسجيل جاهز واتضاف كحصة في الكورس':'التسجيل جاهز في مكتبة الفيديوهات')}
+    else{const p=$('#recP'+i),b=$('#recB'+i);if(p){p.textContent=r.p+'%';b.style.width=r.p+'%'}}})},450)}
+const mtFmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+V.meet=()=>{const l=LIVES[MT.i],ppl=['يوسف خالد','مريم أحمد','آدم محمود','نور حسن','كريم علي'];return `<div class="rounded-2xl bg-slate-900 text-white overflow-hidden">
+<div class="flex flex-wrap items-center gap-3 px-5 py-3 border-b border-white/10">${MT.rec?`<span class="inline-flex items-center gap-2 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold"><span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>REC <span id="mtT" class="num">${mtFmt(MT.s)}</span></span>`:`<span class="rounded-lg bg-white/10 px-3 py-1.5 text-xs font-bold">من غير تسجيل، <span id="mtT" class="num">${mtFmt(MT.s)}</span></span>`}
+<div class="flex-1 min-w-[160px]"><div class="font-semibold text-sm">${esc(l[0])}</div><div class="text-xs text-slate-300 num" dir="ltr" style="text-align:right">Google Meet، meet.google.com/${meetCode(MT.i)}</div></div>
+<span class="inline-flex items-center gap-1.5 text-sm"><i data-lucide="users" style="width:16px;height:16px"></i><span id="mtN" class="num">${MT.n}</span> حاضر</span></div>
+<div class="grid lg:grid-cols-4"><div class="lg:col-span-3 p-4"><div class="aspect-video rounded-xl bg-slate-800 grid place-items-center relative"><div class="text-center" dir="ltr"><div class="text-2xl font-bold">M₁V₁ = M₂V₂</div><div class="text-amber-300 text-sm mt-2">0.1 × 20 = M₂ × 25</div></div><span class="absolute bottom-3 right-3 rounded-lg bg-black/50 px-2.5 py-1 text-xs">أ/ أحمد سامي (بتشارك الشاشة)</span></div>
+<div class="grid grid-cols-5 gap-2 mt-2">${ppl.map(p=>`<div class="aspect-video rounded-lg bg-slate-800 grid place-items-center text-xs text-slate-300 text-center px-1">${p}</div>`).join('')}</div></div>
+<div class="border-t lg:border-t-0 lg:border-r border-white/10 flex flex-col"><div class="px-4 py-3 text-sm font-semibold border-b border-white/10">الشات</div><div id="mtC" class="flex-1 p-4 space-y-2 text-sm max-h-64 lg:max-h-none overflow-y-auto">${MT.chat.map(m=>`<div><b class="text-amber-300">${m[0]}:</b> ${m[1]}</div>`).join('')}</div></div></div>
+<div class="flex flex-wrap items-center justify-center gap-2 px-5 py-4 border-t border-white/10">${[['mic','المايك'],['video','الكاميرا'],['monitor-up','مشاركة الشاشة'],['hand','الأيادي المرفوعة'],['user-check','سجّل الحضور']].map(b=>`<button data-toast="${b[1]} (ديمو)" class="h-11 px-4 rounded-xl bg-white/10 hover:bg-white/20 inline-flex items-center gap-2 text-sm"><i data-lucide="${b[0]}" style="width:18px;height:18px"></i><span class="hidden sm:inline">${b[1]}</span></button>`).join('')}<button data-meetend class="h-11 px-5 rounded-xl bg-rose-600 hover:bg-rose-700 font-semibold text-sm">إنهاء الميتنج</button></div></div>
+<p class="text-xs text-slate-500 mt-3">${MT.rec?'المنصة بتسجل الحصة دلوقتي. أول ما تنهي الميتنج التسجيل هينزل '+(GM.dest<0?'في مكتبة الفيديوهات.':'كحصة في «'+D.chapters[GM.dest].t+'».'):'التسجيل التلقائي مقفول، الميتنج ده مش هيتحفظ.'}، ديمو: مفيش ميتنج حقيقي بيتفتح.</p>`};
+A.meet=()=>{const pool=[['مريم','مساء الخير يا مستر'],['آدم','الصوت واضح 👍'],['كريم','ممكن تعيد آخر خطوة؟'],['نور','ليه قسمنا على 25؟']];clearInterval(mtIv);mtIv=setInterval(()=>{if(view!=='meet'||!MT)return clearInterval(mtIv);MT.s++;$('#mtT').textContent=mtFmt(MT.s);if(MT.s%2===0){MT.n+=Math.floor(Math.random()*14)+3;$('#mtN').textContent=fmt(MT.n)}
+  if(MT.s%4===0&&MT.k<pool.length){const m=pool[MT.k++];MT.chat.push(m);$('#mtC').insertAdjacentHTML('beforeend',`<div><b class="text-amber-300">${m[0]}:</b> ${m[1]}</div>`)}},1000)};
+function startMeet(i){MT={i,s:0,n:42,k:0,rec:GM.auto,chat:[]};go('meet');toast(GM.auto?'الميتنج بدأ والتسجيل شغال':'الميتنج بدأ من غير تسجيل')}
+function endMeet(){clearInterval(mtIv);const l=LIVES[MT.i],n=MT.n,rec=MT.rec;LIVES.splice(MT.i,1);MT=null;
+  if(rec)RECS.unshift({t:l[0].replace(/^لايف:\s*/,''),d:'النهارده',dur:'1:32:40',size:'1.1 GB',att:n,st:'proc',p:0,to:null,dest:GM.dest});
+  go('live');toast(rec?'الميتنج خلص، التسجيل بيتجهز':'الميتنج خلص، '+fmt(n)+' طالب حضروا')}
+function openRecAdd(i){const r=RECS[i];formModal('إضافة التسجيل لكورس',field('عنوان الحصة',inp('raT','','text',`value="${esc(r.t)}" required`))+field('الباب',`<select id="raC" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm bg-white">${D.chapters.map((c,k)=>`<option value="${k}">${c.t}</option>`).join('')}</select>`)+field('عدد مرات المشاهدة المسموحة',inp('raV','','number','value="3" min="1"'))+`<label class="flex items-center gap-2 text-sm"><input type="checkbox" checked class="accent-brand-600">علامة مائية باسم الطالب</label>`,'ضيف الحصة',()=>{
+  const ch=D.chapters[+val('raC')];ch.lessons.push({t:val('raT'),type:'فيديو',dur:r.dur,views:0});r.to=ch.t;closeModal();go('live');toast('التسجيل بقى حصة في الكورس والطلاب شايفينه')},r.dur+'، '+r.size)}
+function openRecPlay(i){const r=RECS[i];openModal(`<div class="bg-slate-900 rounded-2xl overflow-hidden text-white"><div class="flex items-center justify-between px-4 py-3"><span class="text-sm font-bold">${esc(r.t)}</span><button data-close class="p-1 rounded-lg hover:bg-white/10" aria-label="إغلاق"><i data-lucide="x"></i></button></div><div class="aspect-video bg-slate-800 grid place-items-center"><span class="w-16 h-16 rounded-full bg-white/15 grid place-items-center"><i data-lucide="play"></i></span></div><div class="px-4 py-3 text-xs text-slate-300 flex justify-between"><span>${r.d}، ${fmt(r.att)} طالب حضروا</span><span class="num">00:00 / ${r.dur}</span></div></div>`)}
+document.addEventListener('click',e=>{const t=e.target;let m;
+  if(m=t.closest('[data-meet]')){startMeet(+m.dataset.meet);return}
+  if(t.closest('[data-meetend]')){endMeet();return}
+  if(m=t.closest('[data-recadd]')){openRecAdd(+m.dataset.recadd);return}
+  if(m=t.closest('[data-recplay]')){openRecPlay(+m.dataset.recplay);return}
+});
+
+showLanding();
+</script>

@@ -1,0 +1,12 @@
+{
+  "name": "hessa",
+  "private": true,
+  "packageManager": "pnpm@10.34.7",
+  "scripts": {
+    "dev:api": "pnpm --filter @hessa/api dev",
+    "dev:web": "pnpm --filter @hessa/web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  }
+}
