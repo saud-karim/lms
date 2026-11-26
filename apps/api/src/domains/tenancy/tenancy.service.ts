@@ -110,6 +110,8 @@ export class TenancyService {
       const children = m.role === 'PARENT' ? links.filter((l) => l.parentId === m.userId).map((l) => profiles.get(l.studentId)?.name ?? '').filter(Boolean) : [];
       const hay = [p.name, p.phone, m.studentCode ?? '', m.role === 'PARENT' ? 'ولي أمر' : 'طالب', ...children].join(' ').toLowerCase();
       if (q && !hay.includes(q)) continue;
+      // With no search, keep room for both roles instead of the first 20 students.
+      if (!q && out.filter((o) => o.role === m.role).length >= take / 2) continue;
       out.push(m.role === 'PARENT'
         ? { id: m.userId, name: p.name, role: 'PARENT', detail: children.length ? `ولي أمر ${children.join('، ')}` : 'ولي أمر' }
         : { id: m.userId, name: p.name, role: 'STUDENT', detail: m.studentCode ?? '' });

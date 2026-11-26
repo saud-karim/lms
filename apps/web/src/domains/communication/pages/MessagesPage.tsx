@@ -148,7 +148,18 @@ function ComposeSheet({ open, teacher, onClose, onStarted }: { open: boolean; te
 function RecipientPicker({ to, onPick }: { to: { id: string; name: string } | null; onPick: (s: { id: string; name: string } | null) => void }) {
   const [search, setSearch] = useState('');
   const recipients = useMessageRecipients(search);
-  const options = useMemo(() => recipients.data?.slice(0, 6) ?? [], [recipients.data]);
+  // Mix roles so parents show even before typing (the API lists students first).
+  const options = useMemo(() => {
+    const all = recipients.data ?? [];
+    const kids = all.filter((r) => r.role !== 'PARENT');
+    const parents = all.filter((r) => r.role === 'PARENT');
+    const mixed = [];
+    for (let i = 0; mixed.length < 6 && (i < kids.length || i < parents.length); i++) {
+      if (kids[i]) mixed.push(kids[i]);
+      if (parents[i] && mixed.length < 6) mixed.push(parents[i]);
+    }
+    return mixed;
+  }, [recipients.data]);
   return (
     <Field id="cmTo" label="لمين؟">
       {to ? (
