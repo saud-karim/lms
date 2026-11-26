@@ -1,0 +1,8 @@
+/* Additions on top of the prototype stylesheet (prototype.css is a verbatim port of demo/proposal-c2.html). */
+html, body { background: var(--page); }
+#root { min-height: 100vh; }
+/* the shell is always visible in the React app (the prototype toggled it with [hidden]) */
+.ov .sheet { touch-action: pan-y; }
+.les.row-btn { border: 0; background: transparent; color: inherit; font: inherit; }
+.row-btn[aria-pressed="true"] { background: var(--royal-soft); }
+.f .err:empty { display: none; }

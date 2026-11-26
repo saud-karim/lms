@@ -34,3 +34,19 @@ export const Wallet = z.object({
   transactions: z.array(z.object({ id: Id, label: z.string(), amountPiastres: Piastres, at: IsoDate })),
 });
 export const RedeemCodeRequest = z.object({ code: z.string().min(6) });
+
+export const PayDueRequest = z.object({ method: PaymentMethod });
+export type PayDueRequest = z.infer<typeof PayDueRequest>;
+
+/** student store: published courses the student is not enrolled in. */
+export const StoreCourse = z.object({
+  id: Id, title: z.string(), grade: z.string(), description: z.string(), coverSymbol: z.string(), coverColor: z.string(),
+  pricePiastres: Piastres, billing: z.enum(['MONTHLY', 'ONE_TIME']), lessonsCount: z.number().int(),
+});
+export type StoreCourse = z.infer<typeof StoreCourse>;
+export const Store = z.object({ balancePiastres: Piastres, courses: z.array(StoreCourse) });
+export type Store = z.infer<typeof Store>;
+export const PurchaseResult = z.object({
+  courseId: Id, alreadyOwned: z.boolean(), chargedPiastres: Piastres, balancePiastres: Piastres,
+});
+export type PurchaseResult = z.infer<typeof PurchaseResult>;

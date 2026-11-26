@@ -49,3 +49,47 @@ export const AttemptResult = z.object({
   review: z.array(z.object({ questionId: Id, text: z.string(), choices: z.array(z.string()), chosen: z.number().int().nullable(), correct: z.number().int() })),
 });
 export type AttemptResult = z.infer<typeof AttemptResult>;
+
+/** homework (assessment domain) */
+export const CreateHomeworkRequest = z.object({
+  courseId: Id, title: z.string().trim().min(3), description: z.string().default(''), dueAt: IsoDate,
+});
+export type CreateHomeworkRequest = z.infer<typeof CreateHomeworkRequest>;
+export const TeacherHomework = z.object({
+  id: Id, courseId: Id, courseTitle: z.string(), title: z.string(), description: z.string(), dueAt: IsoDate,
+  submissions: z.number().int(), assigned: z.number().int(), late: z.boolean(),
+});
+export type TeacherHomework = z.infer<typeof TeacherHomework>;
+export const StudentHomework = z.object({
+  id: Id, courseTitle: z.string(), title: z.string(), description: z.string(), dueAt: IsoDate,
+  done: z.boolean(), submittedAt: IsoDate.nullable(), overdue: z.boolean(),
+});
+export type StudentHomework = z.infer<typeof StudentHomework>;
+export const SubmitHomeworkRequest = z.object({ body: z.string().trim().min(1).max(5000) });
+export type SubmitHomeworkRequest = z.infer<typeof SubmitHomeworkRequest>;
+
+/** lesson player (catalog + enrollment) */
+export const LessonProgressState = z.object({
+  views: z.number().int(), viewsLeft: z.number().int().nullable(), positionSec: z.number().int(), progressPct: z.number().int(), completed: z.boolean(),
+});
+export type LessonProgressState = z.infer<typeof LessonProgressState>;
+export const LessonPlayer = z.object({
+  lesson: z.object({
+    id: Id, title: z.string(), type: z.enum(['VIDEO', 'PDF', 'EXAM', 'LIVE_RECORDING']),
+    durationSec: z.number().int().nullable(), maxViews: z.number().int().nullable(),
+  }),
+  course: z.object({ id: Id, title: z.string() }),
+  chapter: z.object({ id: Id, title: z.string() }),
+  /** Lessons of the same chapter in order, with the caller's completion. */
+  siblings: z.array(z.object({ id: Id, title: z.string(), type: z.string(), durationSec: z.number().int().nullable(), completed: z.boolean() })),
+  progress: LessonProgressState,
+});
+export type LessonPlayer = z.infer<typeof LessonPlayer>;
+export const LessonProgressRequest = z.object({
+  /** Playback position reached (seconds). */
+  positionSec: z.number().int().min(0),
+  completed: z.boolean().default(false),
+  /** true on the first report of a new playback: counts one view against maxViews. */
+  newView: z.boolean().default(false),
+});
+export type LessonProgressRequest = z.infer<typeof LessonProgressRequest>;

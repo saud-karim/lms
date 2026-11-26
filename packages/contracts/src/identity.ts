@@ -23,3 +23,7 @@ export type SessionUser = z.infer<typeof SessionUser>;
 
 export const AuthResponse = z.object({ accessToken: z.string(), user: SessionUser });
 export type AuthResponse = z.infer<typeof AuthResponse>;
+
+export const ChangePasswordRequest = z.object({ oldPassword: z.string().min(1), newPassword: z.string().min(6).max(72) })
+  .refine((v) => v.oldPassword !== v.newPassword, { message: 'كلمة السر الجديدة لازم تختلف عن القديمة', path: ['newPassword'] });
+export type ChangePasswordRequest = z.infer<typeof ChangePasswordRequest>;

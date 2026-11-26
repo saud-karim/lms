@@ -1,0 +1,621 @@
+// حصّة — PostgreSQL schema. Every tenant-owned table carries tenantId (+ index).
+// Money columns are Int piastres (1 جنيه = 100). Times are UTC.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MemberRole {
+  OWNER
+  ASSISTANT
+  STUDENT
+  PARENT
+}
+
+enum CourseBilling {
+  MONTHLY
+  ONE_TIME
+}
+
+enum PublishState {
+  DRAFT
+  PUBLISHED
+}
+
+enum LessonType {
+  VIDEO
+  PDF
+  EXAM
+  LIVE_RECORDING
+}
+
+enum EnrollmentSource {
+  PURCHASE
+  CODE
+  MANUAL
+}
+
+enum Difficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum LiveStatus {
+  SCHEDULED
+  LIVE
+  ENDED
+}
+
+enum PaymentMethod {
+  VODAFONE_CASH
+  FAWRY
+  CARD
+  CASH
+  WALLET
+  CODE
+}
+
+enum PaymentStatus {
+  PAID
+  PENDING
+  REFUNDED
+}
+
+// ───────────── tenancy ─────────────
+
+model Tenant {
+  id              String   @id @default(cuid())
+  name            String
+  slug            String   @unique
+  brandColor      String
+  subject         String   @default("")
+  payoutBankLast4 String   @default("0000")
+  createdAt       DateTime @default(now())
+
+  memberships         Membership[]
+  parentLinks         ParentLink[]
+  refreshTokens       RefreshToken[]
+  centers             Center[]
+  groups              Group[]
+  groupMembers        GroupMember[]
+  attendanceRecords   AttendanceRecord[]
+  courses             Course[]
+  chapters            Chapter[]
+  lessons             Lesson[]
+  enrollments         Enrollment[]
+  lessonProgress      LessonProgress[]
+  questions           Question[]
+  exams               Exam[]
+  examQuestions       ExamQuestion[]
+  attempts            Attempt[]
+  attemptAnswers      AttemptAnswer[]
+  liveSessions        LiveSession[]
+  recordings          Recording[]
+  payments            Payment[]
+  walletTransactions  WalletTransaction[]
+  codeBatches         CodeBatch[]
+  accessCodes         AccessCode[]
+  dues                Due[]
+  conversations       Conversation[]
+  messages            Message[]
+  announcements       Announcement[]
+  notifications       Notification[]
+  homework            Homework[]
+  homeworkSubmissions HomeworkSubmission[]
+}
+
+// ───────────── identity ─────────────
+
+/// Global person (phone is the login). Linked to tenants via Membership.
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  phone        String   @unique
+  passwordHash String
+  createdAt    DateTime @default(now())
+
+  memberships   Membership[]
+  refreshTokens RefreshToken[]
+}
+
+model RefreshToken {
+  id           String    @id @default(cuid())
+  tenantId     String
+  userId       String
+  tokenHash    String    @unique
+  expiresAt    DateTime
+  revokedAt    DateTime?
+  replacedById String?
+  createdAt    DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([userId])
+}
+
+model Membership {
+  id          String     @id @default(cuid())
+  tenantId    String
+  userId      String
+  role        MemberRole
+  studentCode String?
+  grade       String?
+  createdAt   DateTime   @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, userId])
+  @@unique([tenantId, studentCode])
+  @@index([tenantId, role])
+}
+
+model ParentLink {
+  id        String   @id @default(cuid())
+  tenantId  String
+  parentId  String
+  studentId String
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, parentId, studentId])
+  @@index([tenantId, studentId])
+}
+
+// ───────────── attendance ─────────────
+
+model Center {
+  id       String  @id @default(cuid())
+  tenantId String
+  name     String
+  address  String
+  isOnline Boolean @default(false)
+
+  tenant Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  groups Group[]
+
+  @@index([tenantId])
+}
+
+model Group {
+  id        String  @id @default(cuid())
+  tenantId  String
+  centerId  String?
+  name      String
+  grade     String
+  /// Weekdays 0=Sunday … 6=Saturday (Africa/Cairo)
+  days      Int[]
+  /// "HH:MM" Cairo wall time
+  startTime String
+
+  tenant     Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  center     Center?            @relation(fields: [centerId], references: [id], onDelete: SetNull)
+  members    GroupMember[]
+  attendance AttendanceRecord[]
+
+  @@index([tenantId])
+}
+
+model GroupMember {
+  id        String   @id @default(cuid())
+  tenantId  String
+  groupId   String
+  studentId String
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  group  Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, studentId])
+  @@index([tenantId, studentId])
+}
+
+model AttendanceRecord {
+  id        String   @id @default(cuid())
+  tenantId  String
+  groupId   String
+  studentId String
+  /// Cairo calendar date of the session
+  date      DateTime @db.Date
+  present   Boolean
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  group  Group  @relation(fields: [groupId], references: [id], onDelete: Cascade)
+
+  @@unique([groupId, studentId, date])
+  @@index([tenantId, studentId])
+}
+
+// ───────────── catalog ─────────────
+
+model Course {
+  id            String        @id @default(cuid())
+  tenantId      String
+  title         String
+  grade         String
+  description   String        @default("")
+  pricePiastres Int
+  billing       CourseBilling
+  state         PublishState  @default(DRAFT)
+  coverSymbol   String
+  coverColor    String
+  rating        Float?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chapters Chapter[]
+
+  @@index([tenantId])
+}
+
+model Chapter {
+  id       String @id @default(cuid())
+  tenantId String
+  courseId String
+  title    String
+  position Int
+
+  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  course  Course   @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  lessons Lesson[]
+
+  @@index([tenantId, courseId])
+}
+
+model Lesson {
+  id          String       @id @default(cuid())
+  tenantId    String
+  chapterId   String
+  title       String
+  type        LessonType
+  position    Int
+  durationSec Int?
+  maxViews    Int?
+  state       PublishState @default(PUBLISHED)
+  createdAt   DateTime     @default(now())
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  chapter Chapter @relation(fields: [chapterId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, chapterId])
+}
+
+// ───────────── enrollment ─────────────
+
+model Enrollment {
+  id        String           @id @default(cuid())
+  tenantId  String
+  courseId  String
+  studentId String
+  source    EnrollmentSource
+  createdAt DateTime         @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([courseId, studentId])
+  @@index([tenantId, studentId])
+}
+
+model LessonProgress {
+  id           String   @id @default(cuid())
+  tenantId     String
+  lessonId     String
+  studentId    String
+  views        Int      @default(0)
+  progressPct  Int      @default(0)
+  positionSec  Int      @default(0)
+  completed    Boolean  @default(false)
+  lastViewedAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([lessonId, studentId])
+  @@index([tenantId, studentId])
+}
+
+// ───────────── assessment ─────────────
+
+model Question {
+  id           String     @id @default(cuid())
+  tenantId     String
+  courseId     String?
+  chapterTitle String?
+  text         String
+  choices      String[]
+  correctIndex Int
+  difficulty   Difficulty
+  createdAt    DateTime   @default(now())
+
+  tenant Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  exams  ExamQuestion[]
+
+  @@index([tenantId])
+}
+
+model Exam {
+  id          String       @id @default(cuid())
+  tenantId    String
+  courseId    String
+  title       String
+  opensAt     DateTime
+  closesAt    DateTime
+  durationMin Int
+  state       PublishState @default(PUBLISHED)
+  createdAt   DateTime     @default(now())
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  questions ExamQuestion[]
+  attempts  Attempt[]
+
+  @@index([tenantId, courseId])
+}
+
+model ExamQuestion {
+  id         String @id @default(cuid())
+  tenantId   String
+  examId     String
+  questionId String
+  position   Int
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  exam     Exam     @relation(fields: [examId], references: [id], onDelete: Cascade)
+  question Question @relation(fields: [questionId], references: [id], onDelete: Restrict)
+
+  @@unique([examId, questionId])
+  @@index([tenantId])
+}
+
+model Attempt {
+  id          String    @id @default(cuid())
+  tenantId    String
+  examId      String
+  studentId   String
+  startedAt   DateTime
+  endsAt      DateTime
+  submittedAt DateTime?
+  score       Int?
+  max         Int
+
+  tenant  Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  exam    Exam            @relation(fields: [examId], references: [id], onDelete: Cascade)
+  answers AttemptAnswer[]
+
+  @@unique([examId, studentId])
+  @@index([tenantId, studentId])
+}
+
+model AttemptAnswer {
+  id          String  @id @default(cuid())
+  tenantId    String
+  attemptId   String
+  questionId  String
+  choiceIndex Int?
+  correct     Boolean
+
+  tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  attempt Attempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+  @@index([tenantId])
+}
+
+model Homework {
+  id          String   @id @default(cuid())
+  tenantId    String
+  courseId    String
+  title       String
+  description String   @default("")
+  dueAt       DateTime
+  createdAt   DateTime @default(now())
+
+  tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  submissions HomeworkSubmission[]
+
+  @@index([tenantId, courseId])
+}
+
+model HomeworkSubmission {
+  id          String   @id @default(cuid())
+  tenantId    String
+  homeworkId  String
+  studentId   String
+  body        String
+  submittedAt DateTime @default(now())
+
+  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  homework Homework @relation(fields: [homeworkId], references: [id], onDelete: Cascade)
+
+  @@unique([homeworkId, studentId])
+  @@index([tenantId, studentId])
+}
+
+// ───────────── live ─────────────
+
+model LiveSession {
+  id                  String     @id @default(cuid())
+  tenantId            String
+  courseId            String?
+  title               String
+  startsAt            DateTime
+  durationMin         Int
+  meetUrl             String
+  audience            String
+  invitedCount        Int
+  status              LiveStatus @default(SCHEDULED)
+  recordAutomatically Boolean    @default(true)
+  startedAt           DateTime?
+  endedAt             DateTime?
+  createdAt           DateTime   @default(now())
+
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  recordings Recording[]
+
+  @@index([tenantId, startsAt])
+}
+
+/// Processing is simulated: READY once processingMs elapsed since createdAt (computed on read).
+model Recording {
+  id               String   @id @default(cuid())
+  tenantId         String
+  liveSessionId    String
+  title            String
+  durationSec      Int
+  processingMs     Int      @default(20000)
+  attachedLessonId String?  @unique
+  createdAt        DateTime @default(now())
+
+  tenant      Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  liveSession LiveSession @relation(fields: [liveSessionId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+// ───────────── billing ─────────────
+
+model Payment {
+  id             String        @id @default(cuid())
+  tenantId       String
+  studentId      String
+  courseId       String?
+  centerId       String?
+  amountPiastres Int
+  method         PaymentMethod
+  status         PaymentStatus
+  paidAt         DateTime
+  createdAt      DateTime      @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, paidAt])
+  @@index([tenantId, studentId])
+}
+
+model WalletTransaction {
+  id             String   @id @default(cuid())
+  tenantId       String
+  studentId      String
+  label          String
+  amountPiastres Int
+  accessCodeId   String?  @unique
+  at             DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId])
+}
+
+model CodeBatch {
+  id            String   @id @default(cuid())
+  tenantId      String
+  courseId      String
+  valuePiastres Int
+  count         Int
+  createdAt     DateTime @default(now())
+
+  tenant Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  codes  AccessCode[]
+
+  @@index([tenantId])
+}
+
+model AccessCode {
+  id       String    @id @default(cuid())
+  tenantId String
+  batchId  String
+  code     String    @unique
+  usedById String?
+  usedAt   DateTime?
+
+  tenant Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  batch  CodeBatch @relation(fields: [batchId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, batchId])
+}
+
+model Due {
+  id             String    @id @default(cuid())
+  tenantId       String
+  studentId      String
+  label          String
+  amountPiastres Int
+  dueAt          DateTime
+  paidAt         DateTime?
+  paymentId      String?   @unique
+  createdAt      DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, studentId])
+}
+
+// ───────────── communication ─────────────
+
+model Conversation {
+  id            String   @id @default(cuid())
+  tenantId      String
+  teacherId     String
+  participantId String
+  subject       String   @default("")
+  /// Last time the teacher side / the participant opened the thread (unread counts).
+  teacherReadAt     DateTime?
+  participantReadAt DateTime?
+  createdAt     DateTime @default(now())
+
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  messages Message[]
+
+  @@index([tenantId, participantId])
+}
+
+model Message {
+  id             String   @id @default(cuid())
+  tenantId       String
+  conversationId String
+  authorId       String
+  body           String
+  createdAt      DateTime @default(now())
+
+  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  conversation Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, conversationId])
+}
+
+model Announcement {
+  id        String   @id @default(cuid())
+  tenantId  String
+  authorId  String
+  courseId  String?
+  title     String
+  body      String
+  createdAt DateTime @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  tenantId  String
+  userId    String
+  title     String
+  body      String
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, userId])
+}

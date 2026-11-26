@@ -5,4 +5,5 @@ export * from './people';
 export * from './learning';
 export * from './money';
 export * from './reporting';
+export * from './communication';
 export * from './routes';

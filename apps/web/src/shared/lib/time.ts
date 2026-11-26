@@ -1,0 +1,27 @@
+const TZ = 'Africa/Cairo';
+
+/** seconds → "mm:ss" (or "h:mm:ss" past an hour). */
+export function clock(totalSec: number): string {
+  const s = Math.max(0, Math.floor(totalSec));
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), x = s % 60;
+  const p = (n: number) => (n < 10 ? '0' : '') + n;
+  return h ? `${h}:${p(m)}:${p(x)}` : `${p(m)}:${p(x)}`;
+}
+export const pad2 = (n: number) => (n < 10 ? '0' : '') + n;
+
+const dayFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: TZ, weekday: 'long', day: 'numeric', month: 'long' });
+const timeFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: TZ, hour: 'numeric', minute: '2-digit' });
+const shortFmt = new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: TZ, day: 'numeric', month: 'long' });
+
+export const fmtDay = (iso: string) => dayFmt.format(new Date(iso));
+export const fmtTime = (iso: string) => timeFmt.format(new Date(iso)).replace(' م', 'م').replace(' ص', 'ص');
+export const fmtShort = (iso: string) => shortFmt.format(new Date(iso));
+export const fmtDayTime = (iso: string) => `${fmtDay(iso)}، ${fmtTime(iso)}`;
+
+export function initials(name: string): string {
+  const p = name.replace(/^(أ\/|م\/)\s*/, '').split(' ');
+  return (p[0]?.charAt(0) ?? '') + (p[1]?.charAt(0) ?? '');
+}
+
+export const reducedMotion = () =>
+  typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;

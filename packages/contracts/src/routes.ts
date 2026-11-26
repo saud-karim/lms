@@ -9,6 +9,7 @@ export const API_ROUTES = {
   refresh: 'POST /auth/refresh',        // (cookie) → AuthResponse
   logout: 'POST /auth/logout',
   me: 'GET /auth/me',                   // → SessionUser
+  changePassword: 'POST /auth/change-password', // ChangePasswordRequest → 204 (any role)
   // catalog (T write, S read own enrollments)
   listCourses: 'GET /courses',          // → CourseSummary[]
   createCourse: 'POST /courses',        // CreateCourseRequest → CourseDetail
@@ -17,6 +18,9 @@ export const API_ROUTES = {
   publishCourse: 'POST /courses/:id/publish',
   createChapter: 'POST /courses/:id/chapters',     // CreateChapterRequest → Chapter
   createLesson: 'POST /chapters/:id/lessons',      // CreateLessonRequest → Lesson
+  // lesson player (S, enrolled)
+  getLesson: 'GET /lessons/:id',                   // → LessonPlayer
+  lessonProgress: 'POST /lessons/:id/progress',    // LessonProgressRequest → LessonProgressState
   // people & attendance (T)
   listStudents: 'GET /students',        // StudentsQuery → Page<StudentRow>
   getStudent: 'GET /students/:id',      // → StudentProfile
@@ -38,6 +42,11 @@ export const API_ROUTES = {
   examResults: 'GET /exams/:id/results',           // → ExamResults (T)
   startAttempt: 'POST /exams/:id/attempts',        // → AttemptStart (S)
   submitAttempt: 'POST /attempts/:id/submit',      // SubmitAttemptRequest → AttemptResult (S)
+  // homework (assessment)
+  listHomework: 'GET /homework',                   // → TeacherHomework[] (T)
+  createHomework: 'POST /homework',                // CreateHomeworkRequest → TeacherHomework (T)
+  myHomework: 'GET /homework/mine',                // → StudentHomework[] (S)
+  submitHomework: 'POST /homework/:id/submit',     // SubmitHomeworkRequest → StudentHomework (S)
   // billing
   listPayments: 'GET /payments',        // PaymentsQuery → Page<Payment> (T)
   recordPayment: 'POST /payments',      // RecordPaymentRequest → Payment (T)
@@ -46,9 +55,20 @@ export const API_ROUTES = {
   createCodeBatch: 'POST /codes/batches',          // CreateCodeBatchRequest → CodeBatch (T)
   wallet: 'GET /wallet',                // → Wallet (S)
   redeemCode: 'POST /wallet/redeem',    // RedeemCodeRequest → Wallet (S)
-  payDue: 'POST /dues/:id/pay',         // { method } → Payment (P)
+  payDue: 'POST /dues/:id/pay',         // PayDueRequest → Payment (P)
+  store: 'GET /store',                  // → Store (S)
+  buyCourse: 'POST /store/:courseId/buy', // → PurchaseResult (S; wallet debit + enrollment, idempotent)
+  // communication (T/S/P; S and P only see their own threads)
+  listConversations: 'GET /conversations',             // → ConversationSummary[]
+  startConversation: 'POST /conversations',            // StartConversationRequest → ConversationThread
+  getConversation: 'GET /conversations/:id/messages',  // → ConversationThread (marks it read)
+  sendMessage: 'POST /conversations/:id/messages',     // SendMessageRequest → ChatMessage
+  listNotifications: 'GET /notifications',             // → NotificationList (mine)
+  readNotification: 'POST /notifications/:id/read',    // → 204
+  readAllNotifications: 'POST /notifications/read-all', // → 204
   // reporting
   teacherDashboard: 'GET /reports/teacher-dashboard', // → TeacherDashboard (T)
   studentHome: 'GET /reports/student-home',           // → StudentHome (S)
   parentWeekly: 'GET /reports/parent-weekly/:childId', // → ParentWeekly (P)
+  leaderboard: 'GET /reports/leaderboard',            // → Leaderboard (S)
 } as const;

@@ -34,3 +34,11 @@ export const ParentWeekly = z.object({
   dues: z.array(z.object({ id: Id, label: z.string(), amountPiastres: Piastres, dueAt: IsoDate })),
 });
 export type ParentWeekly = z.infer<typeof ParentWeekly>;
+
+export const Leaderboard = z.object({
+  me: z.object({ position: z.number().int(), points: z.number().int() }),
+  of: z.number().int(),
+  rows: z.array(z.object({ position: z.number().int(), studentId: Id, name: z.string(), points: z.number().int(), me: z.boolean() })),
+  rules: z.array(z.object({ label: z.string(), points: z.number().int() })),
+});
+export type Leaderboard = z.infer<typeof Leaderboard>;
