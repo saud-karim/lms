@@ -1,6 +1,6 @@
-import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
 import {
-  ChatMessage, ConversationSummary, ConversationThread, NotificationList, SendMessageRequest, StartConversationRequest,
+  ChatMessage, ConversationSummary, ConversationThread, MessageRecipient, NotificationList, SendMessageRequest, StartConversationRequest,
 } from '@hessa/contracts';
 import type { AuthUser } from '../../shared/auth/auth-user';
 import { CurrentUser, Roles } from '../../shared/auth/decorators';
@@ -15,6 +15,12 @@ export class ConversationsController {
   @Get()
   list(@CurrentUser() user: AuthUser): Promise<ConversationSummary[]> {
     return this.communication.listConversations(user);
+  }
+
+  @Get('recipients')
+  @Roles('T')
+  recipients(@CurrentUser() user: AuthUser, @Query('search') search?: string): Promise<MessageRecipient[]> {
+    return this.communication.messageRecipients(user.tenantId, typeof search === 'string' ? search.slice(0, 60) : '');
   }
 
   @Post()

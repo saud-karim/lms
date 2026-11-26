@@ -55,7 +55,9 @@ export class AuthService {
     const now = this.clock.now();
     const row = await this.prisma.refreshToken.findUnique({ where: { tokenHash: hashRefreshToken(raw) } });
     if (!row) throw Errors.unauthorized('REFRESH_INVALID', 'يلزم تسجيل الدخول');
+    if (row.revokedAt && !row.replacedById) throw Errors.unauthorized('REFRESH_REVOKED', 'انتهت الجلسة، سجّل الدخول مرة أخرى');
     if (row.revokedAt) {
+      // a rotated token presented again means it leaked: end every session of the user
       await this.prisma.refreshToken.updateMany({ where: { userId: row.userId, revokedAt: null }, data: { revokedAt: now } });
       throw Errors.unauthorized('REFRESH_REUSED', 'تم إنهاء الجلسة لأسباب أمنية، سجّل الدخول مرة أخرى');
     }
@@ -70,6 +72,16 @@ export class AuthService {
   async logout(raw: string | undefined): Promise<void> {
     if (!raw) return;
     await this.prisma.refreshToken.updateMany({ where: { tokenHash: hashRefreshToken(raw), revokedAt: null }, data: { revokedAt: this.clock.now() } });
+  }
+
+  /** Changes the password and revokes every other refresh token of the user; the presenting session stays valid. */
+  async changePassword(userId: string, currentRaw: string | undefined, oldPassword: string, newPassword: string): Promise<void> {
+    await this.users.changePassword(userId, oldPassword, newPassword);
+    const keep = currentRaw ? hashRefreshToken(currentRaw) : undefined;
+    await this.prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null, ...(keep ? { tokenHash: { not: keep } } : {}) },
+      data: { revokedAt: this.clock.now() },
+    });
   }
 
   async me(user: AuthUser): Promise<SessionUser> {

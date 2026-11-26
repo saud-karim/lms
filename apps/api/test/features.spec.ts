@@ -2,6 +2,9 @@ import type { AuthUser } from '../src/shared/auth/auth-user';
 import { hashPassword, verifyPassword } from '../src/shared/security/password';
 import { rankStudents } from '../src/domains/reporting/domain/leaderboard';
 import { buildServices, seedTwoTenants } from './harness';
+import { JwtService } from '@nestjs/jwt';
+import { AuthService } from '../src/domains/identity/auth.service';
+import { PrismaService } from '../src/shared/prisma/prisma.service';
 
 async function setup() {
   const s = buildServices();
@@ -155,6 +158,22 @@ describe('Change password', () => {
     expect(await verifyPassword('old-pass', (await db.user.findUnique({ where: { id: u.id } }))!.passwordHash as string)).toBe(true);
     await users.changePassword(u.id as string, 'old-pass', 'new-pass');
     expect(await verifyPassword('new-pass', (await db.user.findUnique({ where: { id: u.id } }))!.passwordHash as string)).toBe(true);
+  });
+});
+
+describe('Change password sessions', () => {
+  it('revokes other refresh tokens but keeps the current one', async () => {
+    const { users, tenancy, clock, db, t } = await setup();
+    const auth = new AuthService(db as unknown as PrismaService, new JwtService(), users, tenancy, clock);
+    await db.user.update({ where: { id: t.A.studentId }, data: { passwordHash: await hashPassword('old-pass') } });
+    const current = await auth.login({ phone: '01000000201', password: 'old-pass' });
+    const other = await auth.login({ phone: '01000000201', password: 'old-pass' });
+    const teacherToken = await db.refreshToken.create({ data: { tenantId: t.A.tenantId, userId: t.A.teacherId, tokenHash: 'teacher', expiresAt: new Date(clock.now().getTime() + 86_400_000) } });
+    await auth.changePassword(t.A.studentId, current.refreshToken, 'old-pass', 'new-pass');
+    await expect(auth.refresh(other.refreshToken)).rejects.toMatchObject({ status: 401 });
+    const rotated = await auth.refresh(current.refreshToken);
+    expect(rotated.response.user).toBeTruthy();
+    expect((await db.refreshToken.findUnique({ where: { id: teacherToken.id } }))!.revokedAt).toBeFalsy();
   });
 });
 

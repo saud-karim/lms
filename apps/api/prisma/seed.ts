@@ -131,6 +131,7 @@ async function main(): Promise<void> {
   // ── catalog ──
   const courseRows: Course[] = [];
   const lessonIds: string[][] = [];
+  const lessonDuration = new Map<string, number | null>();
   const chapterIds: string[][] = [];
   for (const [ci, c] of COURSES.entries()) {
     const course = await prisma.course.create({
@@ -154,6 +155,7 @@ async function main(): Promise<void> {
           },
         });
         lessonIds[ci].push(lesson.id);
+        lessonDuration.set(lesson.id, lesson.durationSec);
       }
     }
   }
@@ -168,15 +170,19 @@ async function main(): Promise<void> {
   await prisma.enrollment.createMany({
     data: students.flatMap((s) => enrolled.get(s.id)!.map((ci) => ({ tenantId, courseId: courseRows[ci].id, studentId: s.id, source: pick(['PURCHASE', 'PURCHASE', 'CODE', 'MANUAL'] as const) }))),
   });
-  const progress: { tenantId: string; lessonId: string; studentId: string; views: number; progressPct: number; completed: boolean; lastViewedAt: Date }[] = [];
+  const progress: { tenantId: string; lessonId: string; studentId: string; views: number; positionSec: number; progressPct: number; completed: boolean; lastViewedAt: Date }[] = [];
   for (const s of students) {
     for (const ci of enrolled.get(s.id)!) {
       const ls = lessonIds[ci];
       const done = s === mariam ? Math.ceil(ls.length * (ci === 0 ? 0.6 : 0.4)) : int(0, ls.length);
       for (let li = 0; li < Math.min(ls.length, done + 1); li++) {
         const completed = li < done;
+        const progressPct = completed ? 100 : int(10, 80);
+        const duration = lessonDuration.get(ls[li]) ?? null;
+        // completed lessons restart from 0; in-progress videos resume where the student stopped
+        const positionSec = !completed && duration ? Math.round((duration * progressPct) / 100) : 0;
         progress.push({
-          tenantId, lessonId: ls[li], studentId: s.id, views: completed ? int(1, 3) : 1, progressPct: completed ? 100 : int(10, 80), completed,
+          tenantId, lessonId: ls[li], studentId: s.id, views: completed ? int(1, 3) : 1, positionSec, progressPct, completed,
           lastViewedAt: new Date(now.getTime() - (done - li) * DAY_MS - int(0, 3600) * 1000 - (s === mariam && ci === 0 ? 0 : DAY_MS)),
         });
       }
@@ -365,7 +371,7 @@ async function main(): Promise<void> {
     for (const [hi, title] of hwTitles.entries()) {
       const dueAt = at([-6, -1, 3][hi], 23, 59);
       const hw = await prisma.homework.create({
-        data: { tenantId, courseId: courseRows[ci].id, title: `${title}، ${courseRows[ci].title}`, description: 'صوّر الحل وارفعه أو اكتبه هنا.', dueAt, createdAt: new Date(dueAt.getTime() - 5 * DAY_MS) },
+        data: { tenantId, courseId: courseRows[ci].id, title, description: 'صوّر الحل وارفعه أو اكتبه هنا.', dueAt, createdAt: new Date(dueAt.getTime() - 5 * DAY_MS) },
       });
       const subs = students
         .filter((st) => enrolled.get(st.id)!.includes(ci))

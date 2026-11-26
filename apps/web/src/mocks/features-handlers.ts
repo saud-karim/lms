@@ -1,9 +1,9 @@
 import { HttpResponse } from 'msw';
 import {
   ChangePasswordRequest, CreateHomeworkRequest, LessonProgressRequest, SendMessageRequest, StartConversationRequest, SubmitHomeworkRequest,
-  type ConversationSummary, type ConversationThread, type LessonPlayer, type LessonProgressState, type SessionUser, type StudentHomework, type TeacherHomework,
+  type ConversationSummary, type ConversationThread, type MessageRecipient, type LessonPlayer, type LessonProgressState, type SessionUser, type StudentHomework, type TeacherHomework,
 } from '@hessa/contracts';
-import { db, DEMO_PASSWORD } from './db';
+import { db, DEMO_PASSWORD, USERS } from './db';
 import type { MockConversation, MockHomework, MockProgress } from './features-db';
 import { err, on } from './handler-kit';
 
@@ -63,7 +63,18 @@ export function ranking(meId: string) {
   return { rows, me, of: 2740 };
 }
 
+function recipients(search: string): MessageRecipient[] {
+  const parent = USERS.parent;
+  const all: MessageRecipient[] = [
+    { id: parent.id, name: parent.name, role: 'PARENT', detail: 'ولي أمر ' + parent.children.map((k) => k.name).join('، ') },
+    ...db.current.students.map((s) => ({ id: s.id, name: s.name, role: 'STUDENT' as const, detail: s.code })),
+  ];
+  const q = search.trim().toLowerCase();
+  return all.filter((r) => !q || `${r.name} ${r.detail}`.toLowerCase().includes(q)).slice(0, 20);
+}
+
 export const featureHandlers = [
+  on('messageRecipients', 'T', ({ url }) => HttpResponse.json(recipients(url.searchParams.get('search') ?? ''))),
   on('listConversations', 'any', ({ user }) =>
     HttpResponse.json(visible(user).map((c) => summary(user, c)).sort((a, b) => (b.lastMessage?.at ?? '').localeCompare(a.lastMessage?.at ?? '')))),
   on('startConversation', 'any', async ({ user, body }) => {
@@ -71,10 +82,10 @@ export const featureHandlers = [
     let c: MockConversation | undefined;
     if (isT(user)) {
       if (!b.participantId) return err(400, 'PARTICIPANT_REQUIRED', 'اختار الطالب أو ولي الأمر');
-      const s = db.current.students.find((x) => x.id === b.participantId);
+      const s = recipients('').find((x) => x.id === b.participantId) ?? db.current.students.find((x) => x.id === b.participantId);
       if (!s) return err(404, 'NOT_FOUND', 'المستخدم غير موجود');
       c = db.current.conversations.find((x) => x.participantId === s.id);
-      c ??= { id: 'cv-' + Date.now().toString(36), subject: b.subject, teacherId: user.id, participantId: s.id, participantName: s.name, participantRole: 'STUDENT', messages: [], teacherReadAt: null, participantReadAt: null };
+      c ??= { id: 'cv-' + Date.now().toString(36), subject: b.subject, teacherId: user.id, participantId: s.id, participantName: s.name, participantRole: 'role' in s && s.role === 'PARENT' ? 'PARENT' : 'STUDENT', messages: [], teacherReadAt: null, participantReadAt: null };
     } else {
       c = db.current.conversations.find((x) => x.participantId === user.id);
       c ??= { id: 'cv-' + Date.now().toString(36), subject: b.subject, teacherId: 'u-t1', participantId: user.id, participantName: user.name, participantRole: user.role === 'PARENT' ? 'PARENT' : 'STUDENT', messages: [], teacherReadAt: null, participantReadAt: null };

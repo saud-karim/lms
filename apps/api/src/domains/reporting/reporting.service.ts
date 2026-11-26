@@ -124,7 +124,7 @@ export class ReportingService {
       continueLesson,
       courses: courses.map((c) => ({ id: c.id, title: c.title, progressPct: pct(c.id), coverSymbol: c.coverSymbol, coverColor: c.coverColor })),
       nextExam: next ? { examId: next.id, title: next.title, opensAt: next.opensAt.toISOString(), durationMin: next.durationMin } : null,
-      homework: openFirst.slice(0, 6).map((h) => ({ id: h.id, title: h.title, dueAt: h.dueAt, done: h.done })),
+      homework: openFirst.slice(0, 6).map((h) => ({ id: h.id, title: h.title, courseTitle: h.courseTitle, dueAt: h.dueAt, done: h.done })),
       rank: { position: me?.position ?? ranking.length, of: ranking.length, points: me?.points ?? 0 },
       walletBalancePiastres: wallet,
     };

@@ -282,7 +282,7 @@ export const handlers = [
       continueLesson: { lessonId: 'org-l5', courseTitle: 'الكيمياء العضوية', title: 'الألكينات وتفاعلات الإضافة', progressPct: 40 },
       courses: db.current.courses.filter((c) => db.current.enrolled.includes(c.id)).map((c, i) => ({ id: c.id, title: c.title, progressPct: [62, 38][i] ?? 0, coverSymbol: c.coverSymbol, coverColor: c.coverColor })),
       nextExam: exam ? { examId: exam.id, title: exam.title, opensAt: exam.opensAt, durationMin: exam.durationMin } : null,
-      homework: myHomework(USERS.student.id).sort((a, b) => Number(a.done) - Number(b.done) || a.dueAt.localeCompare(b.dueAt)).slice(0, 6).map(({ id, title, dueAt, done }) => ({ id, title, dueAt, done })),
+      homework: myHomework(USERS.student.id).sort((a, b) => Number(a.done) - Number(b.done) || a.dueAt.localeCompare(b.dueAt)).slice(0, 6).map(({ id, title, courseTitle, dueAt, done }) => ({ id, title, courseTitle, dueAt, done })),
       rank: (() => { const r = ranking(USERS.student.id); return { position: r.me?.position ?? r.of, of: r.of, points: r.me?.points ?? 0 }; })(),
       walletBalancePiastres: db.current.wallet.balancePiastres,
     };

@@ -6,8 +6,7 @@ import { HttpError } from '@/app/api/client';
 import { useSessionUser } from '@/app/auth/AuthContext';
 import { fmtShort, fmtTime } from '@/shared/lib/time';
 import { Avatar, Button, EmptyState, Field, IconButton, Sheet, View, useToast } from '@/shared/ui';
-import { useStudents } from '@/domains/people/api/people';
-import { useConversations, useSendMessage, useStartConversation, useThread } from '../api/communication';
+import { useConversations, useMessageRecipients, useSendMessage, useStartConversation, useThread } from '../api/communication';
 
 const ROLE_LABEL: Record<ConversationSummary['counterpart']['role'], string> = { TEACHER: 'المدرس', STUDENT: 'طالب', PARENT: 'ولي أمر' };
 type Filter = 'all' | 'unread' | 'STUDENT' | 'PARENT';
@@ -136,7 +135,7 @@ function ComposeSheet({ open, teacher, onClose, onStarted }: { open: boolean; te
   return (
     <Sheet open={open} onClose={onClose} title={teacher ? 'رسالة جديدة' : 'رسالة للمستر'}>
       <form className="form" onSubmit={(e) => void submit(e)} noValidate>
-        {teacher && <StudentPicker to={to} onPick={setTo} />}
+        {teacher && <RecipientPicker to={to} onPick={setTo} />}
         <Field id="cmSub" label="الموضوع (اختياري)"><input id="cmSub" name="subject" maxLength={120} autoComplete="off" /></Field>
         <Field id="cmBody" label="الرسالة" error={error}><textarea id="cmBody" name="body" rows={4} maxLength={2000} aria-invalid={!!error} /></Field>
         <Button type="submit" variant="royal" icon={Send} disabled={start.isPending}>ابعت</Button>
@@ -145,22 +144,22 @@ function ComposeSheet({ open, teacher, onClose, onStarted }: { open: boolean; te
   );
 }
 
-/** Teacher-only: search the academy's students (GET /students is a teacher route). */
-function StudentPicker({ to, onPick }: { to: { id: string; name: string } | null; onPick: (s: { id: string; name: string } | null) => void }) {
+/** Teacher-only: search the academy's students and parents. */
+function RecipientPicker({ to, onPick }: { to: { id: string; name: string } | null; onPick: (s: { id: string; name: string } | null) => void }) {
   const [search, setSearch] = useState('');
-  const students = useStudents({ search, centerId: '', status: 'ALL' });
-  const options = useMemo(() => students.data?.pages.flatMap((p) => p.items).slice(0, 6) ?? [], [students.data]);
+  const recipients = useMessageRecipients(search);
+  const options = useMemo(() => recipients.data?.slice(0, 6) ?? [], [recipients.data]);
   return (
     <Field id="cmTo" label="لمين؟">
       {to ? (
         <div className="row" style={{ padding: 0 }}><Avatar name={to.name} i={1} /><span className="grow"><span className="t1">{to.name}</span></span><Button type="button" variant="ghost" size="sm" onClick={() => onPick(null)}>غيّر</Button></div>
       ) : (
         <>
-          <input id="cmTo" placeholder="دوّر باسم الطالب أو الكود" value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" />
+          <input id="cmTo" placeholder="دوّر باسم الطالب أو ولي الأمر أو الكود" value={search} onChange={(e) => setSearch(e.target.value)} autoComplete="off" />
           <div className="list" style={{ marginTop: 8 }}>
             {options.map((s) => (
               <button key={s.id} type="button" className="row row-btn" onClick={() => onPick({ id: s.id, name: s.name })}>
-                <Avatar name={s.name} i={2} /><span className="grow"><span className="t1">{s.name}</span><span className="t2">{s.code}{s.centerName ? '، ' + s.centerName : ''}</span></span>
+                <Avatar name={s.name} i={s.role === 'PARENT' ? 3 : 2} /><span className="grow"><span className="t1">{s.name}</span><span className="t2">{s.role === 'PARENT' ? s.detail : `طالب، ${s.detail}`}</span></span>
               </button>
             ))}
           </div>

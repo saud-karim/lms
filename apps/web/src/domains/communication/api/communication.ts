@@ -1,10 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { ChatMessage, ConversationSummary, ConversationThread, NotificationList } from '@hessa/contracts';
+import { ChatMessage, ConversationSummary, ConversationThread, MessageRecipient, NotificationList } from '@hessa/contracts';
 import { api } from '@/app/api/client';
 
 export const useConversations = () =>
   useQuery({ queryKey: ['conversations'], queryFn: () => api('listConversations', { schema: z.array(ConversationSummary) }) });
+
+/** Teacher-only: students and parents to start a conversation with. */
+export const useMessageRecipients = (search: string) =>
+  useQuery({
+    queryKey: ['conversations', 'recipients', search],
+    queryFn: () => api('messageRecipients', { query: { search }, schema: z.array(MessageRecipient) }),
+    placeholderData: (prev) => prev,
+  });
 
 export function useThread(id: string | null) {
   const qc = useQueryClient();

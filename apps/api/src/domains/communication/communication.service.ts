@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type {
-  ChatMessage, ConversationSummary, ConversationThread, NotificationList, StartConversationRequest,
+  ChatMessage, ConversationSummary, ConversationThread, MessageRecipient, NotificationList, StartConversationRequest,
 } from '@hessa/contracts';
 import type { Conversation, Message } from '@prisma/client';
 import { AuthUser, isTeacher } from '../../shared/auth/auth-user';
@@ -25,6 +25,11 @@ export class CommunicationService {
   ) {}
 
   // ── conversations ──
+
+  /** Teacher side: students and parents of the academy to start a conversation with. */
+  messageRecipients(tenantId: string, search: string): Promise<MessageRecipient[]> {
+    return this.tenancy.searchStudentsAndParents(tenantId, search);
+  }
 
   async listConversations(user: AuthUser): Promise<ConversationSummary[]> {
     const where = isTeacher(user) ? { tenantId: user.tenantId } : { tenantId: user.tenantId, participantId: user.userId };

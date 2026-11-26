@@ -7,11 +7,10 @@ import { appConfig } from '../../shared/config';
 import { DAY_MS } from '../../shared/time';
 import { ZBody } from '../../shared/validation/zod';
 import { AuthService, IssuedSession } from './auth.service';
-import { UsersService } from './users/users.service';
 
 @Controller('auth')
 export class AuthController {
-  constructor(private readonly auth: AuthService, private readonly users: UsersService) {}
+  constructor(private readonly auth: AuthService) {}
 
   @Public()
   @Post('login')
@@ -54,8 +53,8 @@ export class AuthController {
 
   @Post('change-password')
   @HttpCode(204)
-  changePassword(@CurrentUser() user: AuthUser, @ZBody(ChangePasswordRequest) body: ChangePasswordRequest): Promise<void> {
-    return this.users.changePassword(user.userId, body.oldPassword, body.newPassword);
+  changePassword(@CurrentUser() user: AuthUser, @ZBody(ChangePasswordRequest) body: ChangePasswordRequest, @Req() req: Request): Promise<void> {
+    return this.auth.changePassword(user.userId, readCookie(req), body.oldPassword, body.newPassword);
   }
 
   private withCookie(res: Response, session: IssuedSession): AuthResponse {

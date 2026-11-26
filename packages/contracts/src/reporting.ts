@@ -19,7 +19,7 @@ export const StudentHome = z.object({
   continueLesson: z.object({ lessonId: Id, courseTitle: z.string(), title: z.string(), progressPct: z.number() }).nullable(),
   courses: z.array(z.object({ id: Id, title: z.string(), progressPct: z.number(), coverSymbol: z.string(), coverColor: z.string() })),
   nextExam: z.object({ examId: Id, title: z.string(), opensAt: IsoDate, durationMin: z.number().int() }).nullable(),
-  homework: z.array(z.object({ id: Id, title: z.string(), dueAt: IsoDate, done: z.boolean() })),
+  homework: z.array(z.object({ id: Id, title: z.string(), courseTitle: z.string(), dueAt: IsoDate, done: z.boolean() })),
   rank: z.object({ position: z.number().int(), of: z.number().int(), points: z.number().int() }),
   walletBalancePiastres: Piastres,
 });

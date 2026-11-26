@@ -26,6 +26,10 @@ export const StartConversationRequest = z.object({
 });
 export type StartConversationRequest = z.infer<typeof StartConversationRequest>;
 
+/** Someone the teacher side can open a conversation with: a student (detail = code) or a parent (detail = children's names). */
+export const MessageRecipient = z.object({ id: Id, name: z.string(), role: z.enum(['STUDENT', 'PARENT']), detail: z.string() });
+export type MessageRecipient = z.infer<typeof MessageRecipient>;
+
 export const NotificationItem = z.object({ id: Id, title: z.string(), body: z.string(), read: z.boolean(), createdAt: IsoDate });
 export type NotificationItem = z.infer<typeof NotificationItem>;
 export const NotificationList = z.object({ items: z.array(NotificationItem), unread: z.number().int() });

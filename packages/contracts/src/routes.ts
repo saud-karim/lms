@@ -60,6 +60,7 @@ export const API_ROUTES = {
   buyCourse: 'POST /store/:courseId/buy', // → PurchaseResult (S; wallet debit + enrollment, idempotent)
   // communication (T/S/P; S and P only see their own threads)
   listConversations: 'GET /conversations',             // → ConversationSummary[]
+  messageRecipients: 'GET /conversations/recipients', // ?search= → MessageRecipient[] (T; students + parents, max 20)
   startConversation: 'POST /conversations',            // StartConversationRequest → ConversationThread
   getConversation: 'GET /conversations/:id/messages',  // → ConversationThread (marks it read)
   sendMessage: 'POST /conversations/:id/messages',     // SendMessageRequest → ChatMessage

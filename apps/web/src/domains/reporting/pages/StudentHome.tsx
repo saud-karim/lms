@@ -2,7 +2,7 @@ import { AlarmClock, BookMarked, Check, FilePenLine, Play, Zap } from 'lucide-re
 import { useSessionUser } from '@/app/auth/AuthContext';
 import { useGo } from '@/app/shell/useGo';
 import { formatNumber } from '@/shared/lib/money';
-import { fmtDayTime, fmtTime } from '@/shared/lib/time';
+import { calendarDaysFrom, fmtDayTime, fmtTime } from '@/shared/lib/time';
 import { TONE_TEXT, toneFromColor } from '@/shared/lib/tone';
 import { Avatar, Button, Chip, CountUp, LinkBtn, SecH, View } from '@/shared/ui';
 import { useLeaderboard, useStudentHome } from '../api/reports';
@@ -60,7 +60,7 @@ export function StudentHomePage() {
             <div className="stack">
               <section>
                 <SecH title="الواجبات" action={<LinkBtn onClick={() => go('/s/homework')}>الكل ({h.homework.length})</LinkBtn>} />
-                <div className="list">{h.homework.slice(0, 3).map((x) => <HomeworkRow key={x.id} title={x.title} dueAt={x.dueAt} done={x.done} />)}</div>
+                <div className="list">{h.homework.slice(0, 3).map((x) => <HomeworkRow key={x.id} title={x.title} courseTitle={x.courseTitle} dueAt={x.dueAt} done={x.done} />)}</div>
               </section>
               <section>
                 <SecH title="كمّلي الكورسات" action={<LinkBtn onClick={() => go('/s/courses')}>كورساتي</LinkBtn>} />
@@ -89,17 +89,19 @@ export function StudentHomePage() {
   );
 }
 
-export function HomeworkRow({ title, dueAt, done }: { title: string; dueAt: string; done: boolean }) {
+export function HomeworkRow({ title, courseTitle, dueAt, done }: { title: string; courseTitle: string; dueAt: string; done: boolean }) {
   const left = Date.parse(dueAt) - Date.now();
   const late = !done && left < 0;
   const soon = !done && left < 86400000;
+  const days = calendarDaysFrom(dueAt);
+  const when = days === 0 ? 'النهارده ' : days === 1 ? 'بكرة ' : '';
   return (
     <div className="hw">
       <span className="box" style={{ background: done ? 'var(--mint)' : soon ? 'var(--coral)' : 'var(--saffron-soft)', color: done || soon ? 'var(--ink)' : 'var(--text)' }}>
         {done ? <Check aria-hidden /> : soon ? <AlarmClock aria-hidden /> : <FilePenLine aria-hidden />}
       </span>
-      <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 700 }}>{title}</div><div className="small muted">{done ? 'اتسلّم' : 'آخر ميعاد ' + fmtDayTime(dueAt)}</div></div>
-      {done ? <Chip tone="mint">اتسلّم</Chip> : <Chip tone={soon ? 'coral' : 'grey'}>{late ? 'فات ميعاده' : soon ? 'النهارده ' + fmtTime(dueAt) : 'مفتوح'}</Chip>}
+      <div style={{ flex: 1, minWidth: 0 }}><div style={{ fontWeight: 700 }}>{title}</div><div className="small muted">{courseTitle}، {done ? 'اتسلّم' : 'آخر ميعاد ' + fmtDayTime(dueAt)}</div></div>
+      {done ? <Chip tone="mint">اتسلّم</Chip> : <Chip tone={soon ? 'coral' : 'grey'}>{late ? 'فات ميعاده' : soon ? when + fmtTime(dueAt) : 'مفتوح'}</Chip>}
     </div>
   );
 }

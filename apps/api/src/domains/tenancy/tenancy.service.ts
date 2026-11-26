@@ -97,6 +97,27 @@ export class TenancyService {
     return ids.map((id) => ({ id, name: names.get(id) ?? '', grade: grade.get(id) ?? '' }));
   }
 
+  /** Students and parents of the tenant whose name, phone or student code matches; parents list their children. */
+  async searchStudentsAndParents(tenantId: string, search: string, take = 20): Promise<{ id: string; name: string; role: 'STUDENT' | 'PARENT'; detail: string }[]> {
+    const members = await this.prisma.membership.findMany({ where: { tenantId, role: { in: ['STUDENT', 'PARENT'] } }, orderBy: { createdAt: 'asc' } });
+    const links = await this.prisma.parentLink.findMany({ where: { tenantId } });
+    const profiles = await this.users.profilesByIds([...new Set([...members.map((m) => m.userId), ...links.map((l) => l.studentId)])]);
+    const q = search.trim().toLowerCase();
+    const out: { id: string; name: string; role: 'STUDENT' | 'PARENT'; detail: string }[] = [];
+    for (const m of members) {
+      const p = profiles.get(m.userId);
+      if (!p) continue;
+      const children = m.role === 'PARENT' ? links.filter((l) => l.parentId === m.userId).map((l) => profiles.get(l.studentId)?.name ?? '').filter(Boolean) : [];
+      const hay = [p.name, p.phone, m.studentCode ?? '', m.role === 'PARENT' ? 'ولي أمر' : 'طالب', ...children].join(' ').toLowerCase();
+      if (q && !hay.includes(q)) continue;
+      out.push(m.role === 'PARENT'
+        ? { id: m.userId, name: p.name, role: 'PARENT', detail: children.length ? `ولي أمر ${children.join('، ')}` : 'ولي أمر' }
+        : { id: m.userId, name: p.name, role: 'STUDENT', detail: m.studentCode ?? '' });
+      if (out.length >= take) break;
+    }
+    return out;
+  }
+
   /** Parent of each student (first linked parent), for student profiles. */
   async parentsOf(tenantId: string, studentIds: string[]): Promise<Map<string, { name: string; phone: string }>> {
     if (studentIds.length === 0) return new Map();

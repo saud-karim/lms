@@ -18,6 +18,13 @@ export const fmtTime = (iso: string) => timeFmt.format(new Date(iso)).replace(' 
 export const fmtShort = (iso: string) => shortFmt.format(new Date(iso));
 export const fmtDayTime = (iso: string) => `${fmtDay(iso)}، ${fmtTime(iso)}`;
 
+const keyFmt = new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' });
+/** Whole calendar days (Africa/Cairo) from `now` to `iso`: 0 = same day, 1 = tomorrow, -1 = yesterday. */
+export function calendarDaysFrom(iso: string, now: Date = new Date()): number {
+  const day = (d: Date) => Date.parse(keyFmt.format(d) + 'T00:00:00Z');
+  return Math.round((day(new Date(iso)) - day(now)) / 86_400_000);
+}
+
 export function initials(name: string): string {
   const p = name.replace(/^(أ\/|م\/)\s*/, '').split(' ');
   return (p[0]?.charAt(0) ?? '') + (p[1]?.charAt(0) ?? '');
