@@ -8,6 +8,8 @@ import {
 import { db, DEMO_PASSWORD, profileOf, USERS } from './db';
 import { featureHandlers, myHomework, ranking } from './features-handlers';
 import { auth, err, on, raw, setSession, getSession, type DemoRole } from './handler-kit';
+import { paymentHandlers } from './payments-handlers';
+import { extra, launchHandlers, listJson, parentFields } from './launch-handlers';
 
 const summaryOf = (c: (typeof db.current.courses)[number]): CourseSummary => {
   const { description: _d, chapters: _c, ...rest } = c;
@@ -39,10 +41,10 @@ export const handlers = [
   on('me', 'any', ({ user }) => HttpResponse.json(user)),
 
   /* ---------------- catalog ---------------- */
-  on('listCourses', 'any', ({ user }) => {
+  on('listCourses', 'any', ({ user, url }) => {
     const all = db.current.courses;
-    const list = user.role === 'STUDENT' ? all.filter((c) => db.current.enrolled.includes(c.id)) : all;
-    return HttpResponse.json(list.map(summaryOf));
+    const list = user.role === 'STUDENT' ? all.filter((c) => db.current.enrolled.includes(c.id) && !extra().archived.has(c.id)) : all;
+    return listJson(url, list.map((c) => ({ ...summaryOf(c), archived: extra().archived.has(c.id) })));
   }),
   on('createCourse', 'T', async ({ body }) => {
     const b = await body(CreateCourseRequest);
@@ -53,7 +55,7 @@ export const handlers = [
   on('getCourse', 'any', ({ params, user }) => {
     const c = db.current.courses.find((x) => x.id === params.id);
     if (!c || (user.role === 'STUDENT' && !db.current.enrolled.includes(c.id))) return err(404, 'NOT_FOUND', 'الكورس مش موجود');
-    return HttpResponse.json({ ...c, lessonsCount: summaryOf(c).lessonsCount });
+    return HttpResponse.json({ ...c, lessonsCount: summaryOf(c).lessonsCount, archived: extra().archived.has(c.id) });
   }),
   on('updateCourse', 'T', async ({ params, body }) => {
     const c = db.current.courses.find((x) => x.id === params.id);
@@ -104,7 +106,7 @@ export const handlers = [
     const s = db.current.students.find((x) => x.id === params.id);
     if (!s) return err(404, 'NOT_FOUND', 'الطالب مش موجود');
     const { trend: _t, grade: _g, ...p } = { ...profileOf(s), trend: 0, grade: 0 };
-    return HttpResponse.json(p);
+    return HttpResponse.json({ ...p, ...parentFields(p), grade: s.grade, groupId: db.current.groups.find((g) => g.name === s.groupName)?.id ?? null });
   }),
   on('createStudent', 'T', async ({ body }) => {
     const b = await body(CreateStudentRequest);
@@ -113,7 +115,8 @@ export const handlers = [
     const center = g ? CENTER_NAME(g.centerId ?? '') : null;
     const row = { id: 'st-' + Date.now().toString(36), name: b.name, phone: b.phone, code: 'HS-' + (5000 + db.current.students.length), centerName: center, groupName: g?.name ?? null, avgScore: null, attendanceRate: null, missingHomework: 0, paymentStatus: 'PAID' as const, status: 'REGULAR' as const };
     db.current.students.unshift({ ...row, trend: [], grade: b.grade });
-    return HttpResponse.json(row, { status: 201 });
+    const temp = () => Math.random().toString(36).slice(2, 12);
+    return HttpResponse.json({ ...row, temporaryPassword: temp(), parentTemporaryPassword: b.parentPhone ? temp() : null }, { status: 201 });
   }),
   on('listCenters', 'T', () => HttpResponse.json(db.current.centers)),
   on('listGroups', 'T', () => HttpResponse.json(db.current.groups)),
@@ -149,12 +152,12 @@ export const handlers = [
     db.current.recordings.unshift(rec);
     return HttpResponse.json(rec);
   }),
-  on('listRecordings', 'T', () => {
+  on('listRecordings', 'T', ({ url }) => {
     // Simulated transcoding: each poll moves PROCESSING recordings forward.
     db.current.recordings.forEach((r) => {
       if (r.status === 'PROCESSING') { r.progress = Math.min(100, r.progress + 9 + Math.round(Math.random() * 10)); if (r.progress >= 100) r.status = 'READY'; }
     });
-    return HttpResponse.json(db.current.recordings);
+    return listJson(url, db.current.recordings);
   }),
   on('attachRecording', 'T', async ({ params, body }) => {
     const r = db.current.recordings.find((x) => x.id === params.id);
@@ -169,14 +172,14 @@ export const handlers = [
   }),
 
   /* ---------------- assessment ---------------- */
-  on('listExams', 'any', ({ user }) => HttpResponse.json(db.current.exams.filter((e) => user.role !== 'STUDENT' || e.status !== 'DRAFT').map(examSummary))),
+  on('listExams', 'any', ({ user, url }) => listJson(url, db.current.exams.filter((e) => user.role !== 'STUDENT' || e.status !== 'DRAFT').map(examSummary))),
   on('createExam', 'T', async ({ body }) => {
     const b = await body(CreateExamRequest);
-    const e = { id: 'ex-' + Date.now().toString(36), title: b.title, courseId: b.courseId, opensAt: b.opensAt, durationMin: b.durationMin, questionIds: b.questionIds, status: 'SCHEDULED' as const, submissions: 0, avgScore: null, of: 2184 };
+    const e = { id: 'ex-' + Date.now().toString(36), title: b.title, courseId: b.courseId, opensAt: b.opensAt, durationMin: b.durationMin, questionIds: b.questionIds, status: (b.publish === false ? 'DRAFT' : 'SCHEDULED') as 'DRAFT' | 'SCHEDULED', submissions: 0, avgScore: null, of: 2184 };
     db.current.exams.unshift(e);
     return HttpResponse.json(examSummary(e), { status: 201 });
   }),
-  on('questionBank', 'T', () => HttpResponse.json(db.current.questions)),
+  on('questionBank', 'T', ({ url }) => listJson(url, db.current.questions)),
   on('examResults', 'T', ({ params }) => {
     const e = db.current.exams.find((x) => x.id === params.id);
     if (!e) return err(404, 'NOT_FOUND', 'الامتحان مش موجود');
@@ -303,7 +306,9 @@ export const handlers = [
     };
     return HttpResponse.json(r);
   }),
+  ...launchHandlers,
   ...featureHandlers,
+  ...paymentHandlers,
 ];
 
 function CENTER_NAME(id: string) { return db.current.centers.find((c) => c.id === id)?.name ?? null; }

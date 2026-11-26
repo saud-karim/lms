@@ -1,8 +1,10 @@
-import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
-import { CreateHomeworkRequest, StudentHomework, SubmitHomeworkRequest, TeacherHomework } from '@hessa/contracts';
+import { Controller, Get, HttpCode, Param, Post, Res } from '@nestjs/common';
+import { CreateHomeworkRequest, ListQuery, StudentHomework, SubmitHomeworkRequest, TeacherHomework } from '@hessa/contracts';
+import type { Response } from 'express';
 import type { AuthUser } from '../../../shared/auth/auth-user';
 import { CurrentUser, Roles } from '../../../shared/auth/decorators';
-import { ZBody } from '../../../shared/validation/zod';
+import { sendList } from '../../../shared/list';
+import { ZBody, ZQuery } from '../../../shared/validation/zod';
 import { HomeworkService } from './homework.service';
 
 @Controller('homework')
@@ -11,8 +13,8 @@ export class HomeworkController {
 
   @Get()
   @Roles('T')
-  list(@CurrentUser() user: AuthUser): Promise<TeacherHomework[]> {
-    return this.homework.listForTeacher(user.tenantId);
+  async list(@CurrentUser() user: AuthUser, @ZQuery(ListQuery) q: ListQuery, @Res({ passthrough: true }) res: Response): Promise<TeacherHomework[]> {
+    return sendList(res, await this.homework.listForTeacher(user.tenantId), q);
   }
 
   @Post()

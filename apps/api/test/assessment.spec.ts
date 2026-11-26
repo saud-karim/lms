@@ -69,7 +69,7 @@ describe('AssessmentService attempts', () => {
       questionIds.push(q.id as string);
     }
     const exam = await s.assessment.createExam(t.A.tenantId, {
-      title: 'Quiz', courseId: t.A.courseId, opensAt: new Date(s.clock.current.getTime() - 60_000).toISOString(), durationMin: 10, questionIds,
+      title: 'Quiz', courseId: t.A.courseId, opensAt: new Date(s.clock.current.getTime() - 60_000).toISOString(), durationMin: 10, questionIds, publish: true,
     });
     return { ...s, t, examId: exam.id, questionIds };
   }

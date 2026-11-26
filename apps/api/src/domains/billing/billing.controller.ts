@@ -1,12 +1,17 @@
-import { Controller, Get, HttpCode, Param, Post } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, UseGuards } from '@nestjs/common';
+import { Throttle } from '@nestjs/throttler';
 import {
   BillingSummary, CreateCodeBatchRequest, PayDueRequest, Payment, PaymentsQuery, PurchaseResult, RecordPaymentRequest, RedeemCodeRequest, Store,
 } from '@hessa/contracts';
 import type { z } from 'zod';
 import type { AuthUser } from '../../shared/auth/auth-user';
 import { CurrentUser, Roles } from '../../shared/auth/decorators';
+import { UserThrottlerGuard } from '../../shared/auth/user-throttler.guard';
 import { ZBody, ZQuery } from '../../shared/validation/zod';
 import { BillingService } from './billing.service';
+
+/** 10 code attempts per student per minute. */
+export const REDEEM_LIMIT = { default: { limit: 10, ttl: 60_000 } };
 
 @Controller()
 export class BillingController {
@@ -48,9 +53,12 @@ export class BillingController {
     return this.billing.wallet(user.tenantId, user.userId);
   }
 
+  /** Per-student limit so access codes cannot be brute-forced. */
   @Post('wallet/redeem')
   @HttpCode(200)
   @Roles('S')
+  @UseGuards(UserThrottlerGuard)
+  @Throttle(REDEEM_LIMIT)
   redeem(@CurrentUser() user: AuthUser, @ZBody(RedeemCodeRequest) body: z.infer<typeof RedeemCodeRequest>) {
     return this.billing.redeemCode(user.tenantId, user.userId, body.code);
   }

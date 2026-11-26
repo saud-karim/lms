@@ -1,0 +1,42 @@
+{
+  "expo": {
+    "name": "حصّة",
+    "slug": "hessa",
+    "scheme": "hessa",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#F7F8FB",
+    "android": {
+      "package": "eg.hessa.app"
+    },
+    "ios": {
+      "bundleIdentifier": "eg.hessa.app",
+      "supportsTablet": false
+    },
+    "extra": {
+      "supportsRTL": true,
+      "forcesRTL": true
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      "expo-font",
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "حصّة محتاجة الكاميرا عشان تقرا كود الحضور"
+        }
+      ],
+      "expo-video",
+      [
+        "expo-localization"
+      ],
+      "expo-status-bar",
+      "expo-splash-screen"
+    ],
+    "experiments": {
+      "typedRoutes": false
+    }
+  }
+}

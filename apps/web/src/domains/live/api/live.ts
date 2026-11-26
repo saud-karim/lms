@@ -35,3 +35,15 @@ export function useAttachRecording() {
     onSuccess: () => { qc.invalidateQueries({ queryKey: ['recordings'] }); qc.invalidateQueries({ queryKey: ['courses'] }); },
   });
 }
+
+export function useCancelLive() {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: (id: string) => api('cancelLive', { params: { id }, schema: LiveSession }), onSuccess: () => qc.invalidateQueries({ queryKey: ['live'] }) });
+}
+export function useRescheduleLive() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...b }: { id: string; startsAt: string; durationMin?: number }) => api('rescheduleLive', { params: { id }, body: b, schema: LiveSession }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['live'] }),
+  });
+}

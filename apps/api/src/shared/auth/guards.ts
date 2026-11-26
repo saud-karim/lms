@@ -4,9 +4,10 @@ import { JwtService } from '@nestjs/jwt';
 import { Role } from '@hessa/contracts';
 import type { Request } from 'express';
 import { appConfig } from '../config';
-import { Errors } from '../errors/domain-error';
+import { DomainError, Errors } from '../errors/domain-error';
 import { AccessTokenPayload, AuthUser, ROLE_GROUPS, RoleGroup } from './auth-user';
-import { IS_PUBLIC, ROLES } from './decorators';
+import { PrismaService } from '../prisma/prisma.service';
+import { ALLOW_PENDING_PASSWORD, IS_PUBLIC, ROLES } from './decorators';
 
 type AuthedRequest = Request & { user?: AuthUser };
 
@@ -23,7 +24,7 @@ export class JwtAuthGuard implements CanActivate {
     if (scheme !== 'Bearer' || !token) throw Errors.unauthorized();
     let payload: AccessTokenPayload;
     try {
-      payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, { secret: appConfig.accessSecret });
+      payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, { secret: appConfig.accessSecret, algorithms: [appConfig.jwtAlgorithm] });
     } catch {
       throw Errors.unauthorized('TOKEN_INVALID', 'انتهت الجلسة، سجّل الدخول مرة أخرى');
     }
@@ -45,6 +46,29 @@ export class RolesGuard implements CanActivate {
     const user = ctx.switchToHttp().getRequest<AuthedRequest>().user;
     if (!user) throw Errors.unauthorized();
     if (!groups.some((g) => ROLE_GROUPS[g].includes(user.role))) throw Errors.forbidden('هذه العملية غير متاحة لدورك');
+    return true;
+  }
+}
+
+/**
+ * Global guard (after JwtAuthGuard): while the user's mustChangePassword flag is set, only routes marked
+ * @AllowPendingPasswordChange() (and @Public() ones such as /auth/refresh, /auth/logout) are reachable.
+ * Read from the database on each request so it takes effect immediately after the password is changed.
+ */
+@Injectable()
+export class PasswordChangeRequiredGuard implements CanActivate {
+  constructor(private readonly reflector: Reflector, private readonly prisma: PrismaService) {}
+
+  async canActivate(ctx: ExecutionContext): Promise<boolean> {
+    const targets = [ctx.getHandler(), ctx.getClass()];
+    if (this.reflector.getAllAndOverride<boolean>(IS_PUBLIC, targets)) return true;
+    if (this.reflector.getAllAndOverride<boolean>(ALLOW_PENDING_PASSWORD, targets)) return true;
+    const user = ctx.switchToHttp().getRequest<AuthedRequest>().user;
+    if (!user) throw Errors.unauthorized();
+    const row = await this.prisma.user.findUnique({ where: { id: user.userId }, select: { mustChangePassword: true } });
+    if (row?.mustChangePassword) {
+      throw new DomainError('PASSWORD_CHANGE_REQUIRED', 'لازم تغيّر كلمة السر المؤقتة الأول', 403);
+    }
     return true;
   }
 }

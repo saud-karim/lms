@@ -123,18 +123,27 @@ export class FakeModel {
 }
 
 export type FakePrisma = Record<string, FakeModel> & {
-  $transaction: <T>(arg: ((tx: FakePrisma) => Promise<T>) | Promise<unknown>[]) => Promise<T | unknown[]>;
+  $transaction: <T>(arg: ((tx: FakePrisma) => Promise<T>) | Promise<unknown>[], opts?: { isolationLevel?: string }) => Promise<T | unknown[]>;
 };
 
-/** Note: no rollback — tests assert on the guard behaviour, not on partial writes. */
+/**
+ * Note: no rollback — tests assert on the guard behaviour, not on partial writes.
+ * Serializable interactive transactions run one at a time (a stand-in for Postgres' serializable isolation).
+ */
 export function createFakePrisma(): FakePrisma {
   const models: Record<string, FakeModel> = {};
+  let serial: Promise<unknown> = Promise.resolve();
   const proxy: FakePrisma = new Proxy({} as FakePrisma, {
     get(_t, prop: string | symbol) {
       if (typeof prop !== 'string') return undefined;
       if (prop === '$transaction') {
-        return (arg: ((tx: FakePrisma) => Promise<unknown>) | Promise<unknown>[]) =>
-          typeof arg === 'function' ? arg(proxy) : Promise.all(arg);
+        return (arg: ((tx: FakePrisma) => Promise<unknown>) | Promise<unknown>[], opts?: { isolationLevel?: string }) => {
+          if (typeof arg !== 'function') return Promise.all(arg);
+          if (opts?.isolationLevel !== 'Serializable') return arg(proxy);
+          const run = serial.then(() => arg(proxy));
+          serial = run.catch(() => undefined);
+          return run;
+        };
       }
       if (prop === 'then') return undefined;
       models[prop] ??= new FakeModel();

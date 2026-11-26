@@ -9,6 +9,8 @@ import { RankPage } from '@/domains/reporting/pages/StudentProgress';
 import { MessagesPage } from '@/domains/communication/pages/MessagesPage';
 import { NotificationsPage } from '@/domains/communication/pages/NotificationsPage';
 import { SettingsPage } from '@/domains/identity/pages/SettingsPage';
+import { ForceChangePasswordPage } from '@/domains/identity/pages/ForceChangePasswordPage';
+import { CoursePreviewPage } from '@/domains/catalog/pages/CoursePreviewPage';
 import { StudentHomeworkPage, TeacherHomeworkPage } from '@/domains/assessment/pages/Homework';
 import { StorePage } from '@/domains/billing/pages/StorePage';
 import { ParentWeeklyPage } from '@/domains/reporting/pages/ParentWeekly';
@@ -25,6 +27,7 @@ import { MoneyPage } from '@/domains/billing/pages/MoneyPage';
 import { CodesPage } from '@/domains/billing/pages/CodesPage';
 import { WalletPage } from '@/domains/billing/pages/WalletPage';
 import { ParentPaymentsPage } from '@/domains/billing/pages/ParentPaymentsPage';
+import { PaymentResultPage, PayReturnRedirect, PaySandboxPage } from '@/domains/billing/pages/OnlinePayPages';
 
 function Booting() {
   return <div id="app" dir="rtl" lang="ar"><main id="main"><div className="wrap"><PageSkeleton /></div></main></div>;
@@ -36,8 +39,18 @@ function RequireArea({ area }: { area: Area }) {
   const loc = useLocation();
   if (status === 'loading') return <Booting />;
   if (!user) return <Navigate to="/login" replace state={{ from: loc.pathname }} />;
+  if (user.mustChangePassword) return <Navigate to="/change-password" replace />;
   if (areaOf(user.role) !== area) return <Navigate to={homeOf(user)} replace />;
   return <AppShell />;
+}
+
+/** Forced first-login password change: only reachable while the flag is set. */
+function ChangePasswordRoute() {
+  const { status, user } = useAuth();
+  if (status === 'loading') return <Booting />;
+  if (!user) return <Navigate to="/login" replace />;
+  if (!user.mustChangePassword) return <Navigate to={homeOf(user)} replace />;
+  return <ForceChangePasswordPage />;
 }
 
 function LoginRoute() {
@@ -60,16 +73,21 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/login" element={<LoginRoute />} />
+      <Route path="/change-password" element={<ChangePasswordRoute />} />
+      <Route path="/pay/return" element={<PayReturnRedirect />} />
+      <Route path="/pay/sandbox" element={<PaySandboxPage />} />
       <Route path="/t" element={<RequireArea area="t" />}>
         <Route index element={<TeacherDashboardPage />} />
         <Route path="courses" element={<CoursesPage />} />
         <Route path="courses/:id" element={<CourseDetailPage />} />
+        <Route path="courses/:id/preview" element={<CoursePreviewPage />} />
         <Route path="students" element={<StudentsPage />} />
         <Route path="attendance" element={<AttendancePage />} />
         <Route path="live" element={<LivePage />} />
         <Route path="live/:id/meeting" element={<MeetingPage />} />
         <Route path="exams" element={<ExamsPage />} />
         <Route path="exams/new" element={<ExamBuilderPage />} />
+        <Route path="exams/:id/edit" element={<ExamBuilderPage />} />
         <Route path="exams/:id/results" element={<ExamResultsPage />} />
         <Route path="homework" element={<TeacherHomeworkPage />} />
         <Route path="money" element={<MoneyPage />} />
@@ -91,6 +109,7 @@ export function AppRoutes() {
         <Route path="homework" element={<StudentHomeworkPage />} />
         <Route path="rank" element={<RankPage />} />
         <Route path="wallet" element={<WalletPage />} />
+        <Route path="payment-result" element={<PaymentResultPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="settings" element={<SettingsPage />} />
@@ -100,6 +119,7 @@ export function AppRoutes() {
         <Route path="report" element={<ParentHome />} />
         <Route path="report/:childId" element={<ParentWeeklyPage />} />
         <Route path="payments" element={<ParentPaymentsPage />} />
+        <Route path="payment-result" element={<PaymentResultPage />} />
         <Route path="messages" element={<MessagesPage />} />
         <Route path="notifications" element={<NotificationsPage />} />
         <Route path="settings" element={<SettingsPage />} />

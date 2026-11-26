@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { useParams } from 'react-router-dom';
-import { Check, ChevronDown, Eye, FilePenLine, FileText, ListChecks, MoreHorizontal, Pencil, Play, Plus, Rocket, UploadCloud, Video, CheckCircle2, EyeOff, BarChart3 } from 'lucide-react';
-import type { Chapter, LessonType } from '@hessa/contracts';
+import { Archive, ArchiveRestore, ArrowDown, ArrowUp, Check, ChevronDown, Eye, FilePenLine, FileText, ListChecks, MoreHorizontal, Pencil, Play, Plus, Rocket, Trash2, UploadCloud, Video, CheckCircle2, EyeOff } from 'lucide-react';
+import type { Chapter, Lesson, LessonType } from '@hessa/contracts';
 import { HttpError } from '@/app/api/client';
+import { useGo } from '@/app/shell/useGo';
 import { formatNumber, parsePounds, poundsFromPiastres } from '@/shared/lib/money';
 import { TONE_TEXT, isDarkTone, toneFromColor } from '@/shared/lib/tone';
 import { Back, Button, Chip, CountUp, EmptyState, Field, IconButton, LinkBtn, SecH, Seg, Sheet, Switch, Tabs, View, confetti, useToast } from '@/shared/ui';
-import { useCourse, useCreateChapter, useCreateLesson, usePublishCourse, useUpdateCourse } from '../api/courses';
+import {
+  moved, useArchiveCourse, useCourse, useCreateChapter, useCreateLesson, useDeleteChapter, useDeleteCourse, useDeleteLesson, usePublishCourse,
+  useReorderChapters, useReorderLessons, useUpdateChapter, useUpdateCourse, useUpdateLesson,
+} from '../api/courses';
 
 const TYPE: Record<LessonType, { icon: typeof Play; tone: string; label: string }> = {
   VIDEO: { icon: Play, tone: 'c-royal', label: 'فيديو' },
@@ -25,8 +29,16 @@ export function CourseDetailPage() {
   const [tab, setTab] = useState<'content' | 'students' | 'settings'>('content');
   const [adding, setAdding] = useState(false);
   const [openCh, setOpenCh] = useState<Record<string, boolean>>({});
-  const [menu, setMenu] = useState<string | null>(null);
+  const [menu, setMenu] = useState<Lesson | null>(null);
+  const [chEdit, setChEdit] = useState<Chapter | null>(null);
+  const go = useGo();
+  const reorderCh = useReorderChapters(id);
   const c = q.data;
+  const moveChapter = async (i: number, delta: number) => {
+    const ids = moved(c?.chapters.map((x) => x.id) ?? [], i, delta);
+    if (!ids) return;
+    try { await reorderCh.mutateAsync(ids); } catch (e) { toast(e instanceof HttpError ? e.body.message : 'مقدرناش نغيّر الترتيب', { warn: true }); }
+  };
 
   const doPublish = async () => {
     try {
@@ -63,8 +75,8 @@ export function CourseDetailPage() {
             </div>
             <div className="cd-acts">
               <Button variant={dark ? 'saffron' : 'ink'} icon={Plus} onClick={() => setAdding(true)}>أضف درس</Button>
-              {pub ? <Button variant="line" icon={Eye} onClick={() => toast('معاينة الطالب جاية قريب', { icon: Eye })}>شوفه كطالب</Button>
-                : <Button variant={dark ? 'white' : 'ink'} icon={Rocket} onClick={() => void doPublish()} disabled={publish.isPending}>انشر الكورس</Button>}
+              <Button variant="line" icon={Eye} onClick={() => go(`/t/courses/${c.id}/preview`)}>شوفه كطالب</Button>
+              {!pub && <Button variant={dark ? 'white' : 'ink'} icon={Rocket} onClick={() => void doPublish()} disabled={publish.isPending}>انشر الكورس</Button>}
             </div>
           </section>
           <Tabs label="أقسام الكورس" value={tab} onChange={setTab} tabs={[{ value: 'content', label: 'المحتوى' }, { value: 'students', label: 'الطلاب' }, { value: 'settings', label: 'الإعدادات' }]} />
@@ -73,7 +85,8 @@ export function CourseDetailPage() {
               <>
                 <SecH title="الفصول والدروس" action={<LinkBtn icon={Plus} onClick={() => void newChapter()}>فصل جديد</LinkBtn>} />
                 {c.chapters.map((ch, ci) => (
-                  <ChapterBlock key={ch.id} ch={ch} n={ci + 1} open={openCh[ch.id] ?? ci === 0} onToggle={() => setOpenCh((o) => ({ ...o, [ch.id]: !(o[ch.id] ?? ci === 0) }))} onMenu={setMenu} />
+                  <ChapterBlock key={ch.id} ch={ch} n={ci + 1} open={openCh[ch.id] ?? ci === 0} onToggle={() => setOpenCh((o) => ({ ...o, [ch.id]: !(o[ch.id] ?? ci === 0) }))} onMenu={setMenu}
+                    onEdit={() => setChEdit(ch)} onMove={(d) => void moveChapter(ci, d)} first={ci === 0} last={ci === c.chapters.length - 1} />
                 ))}
                 {!c.chapters.length && <EmptyState panel title="لسه مفيش فصول">ابدأ بفصل وضيف فيه أول درس.</EmptyState>}
                 <Button variant="ghost" block icon={Plus} style={{ marginTop: 14 }} onClick={() => setAdding(true)}>أضف درس</Button>
@@ -87,25 +100,23 @@ export function CourseDetailPage() {
             ) : (
               <EmptyState panel title="مفيش طلاب لسه" actions={<Button variant="royal" icon={Rocket} onClick={() => void doPublish()}>انشر الكورس</Button>}>انشر الكورس عشان الطلاب يقدروا يشتركوا فيه.</EmptyState>
             ))}
-            {tab === 'settings' && <CourseSettings id={c.id} title={c.title} price={c.pricePiastres} published={pub} />}
+            {tab === 'settings' && <>
+              <CourseSettings id={c.id} title={c.title} price={c.pricePiastres} published={pub} />
+              <CourseDanger id={c.id} title={c.title} archived={!!c.archived} students={c.studentsCount} onDeleted={() => go('/t/courses')} />
+            </>}
           </div>
           <AddLessonSheet open={adding} onClose={() => setAdding(false)} courseId={c.id} courseTitle={c.title} chapters={c.chapters} onAdded={(chId) => { setOpenCh((o) => ({ ...o, [chId]: true })); setTab('content'); }} />
-          <Sheet open={!!menu} onClose={() => setMenu(null)} title={menu ?? ''}>
-            <div className="list">
-              {[{ l: 'عدّل الدرس', i: Pencil }, { l: 'مين شافه ومين لأ', i: BarChart3 }, { l: 'اخفيه من الطلاب', i: EyeOff }].map((x) => (
-                <button key={x.l} type="button" className="row row-btn" onClick={() => { setMenu(null); toast(x.l === 'اخفيه من الطلاب' ? 'الدرس اتخفى من الطلاب' : 'جاية قريب', { icon: x.i, undo: x.l === 'اخفيه من الطلاب' ? () => {} : undefined }); }}>
-                  <x.i aria-hidden /><span className="grow">{x.l}</span>
-                </button>
-              ))}
-            </div>
-          </Sheet>
+          <LessonMenu courseId={c.id} lesson={menu} chapter={c.chapters.find((ch) => ch.id === menu?.chapterId) ?? null} onClose={() => setMenu(null)} />
+          <ChapterSheet courseId={c.id} chapter={chEdit} onClose={() => setChEdit(null)} />
         </>
       )}
     </View>
   );
 }
 
-function ChapterBlock({ ch, n, open, onToggle, onMenu }: { ch: Chapter; n: number; open: boolean; onToggle: () => void; onMenu: (t: string) => void }) {
+function ChapterBlock({ ch, n, open, onToggle, onMenu, onEdit, onMove, first, last }: {
+  ch: Chapter; n: number; open: boolean; onToggle: () => void; onMenu: (l: Lesson) => void; onEdit: () => void; onMove: (delta: number) => void; first: boolean; last: boolean;
+}) {
   const views = ch.lessons.reduce((a, l) => a + l.views, 0);
   return (
     <div className="chap" data-open={open}>
@@ -115,15 +126,20 @@ function ChapterBlock({ ch, n, open, onToggle, onMenu }: { ch: Chapter; n: numbe
         <ChevronDown className="chev" aria-hidden />
       </button>
       <div className="chap-b">
+        <div style={{ display: 'flex', gap: 6, justifyContent: 'flex-end', padding: '6px 10px' }}>
+          <IconButton label={`حرّك ${ch.title} لفوق`} icon={ArrowUp} disabled={first} onClick={() => onMove(-1)} />
+          <IconButton label={`حرّك ${ch.title} لتحت`} icon={ArrowDown} disabled={last} onClick={() => onMove(1)} />
+          <IconButton label={`عدّل الفصل ${ch.title}`} icon={Pencil} onClick={onEdit} />
+        </div>
         {ch.lessons.length ? ch.lessons.map((l) => {
           const t = TYPE[l.type];
           return (
             <div key={l.id} className="les">
               <span className={'ic chip ' + t.tone} style={{ height: 36, padding: 0, justifyContent: 'center' }}><t.icon aria-hidden /></span>
-              <span className="t1">{l.title}<span className="m">{dur(l.durationSec, l.type)}{l.views ? `، ${formatNumber(l.views)} مشاهدة` : ''}</span></span>
+              <span className="t1">{l.title}{l.state === 'DRAFT' && <Chip tone="grey" icon={EyeOff}>مخفي</Chip>}<span className="m">{dur(l.durationSec, l.type)}{l.views ? `، ${formatNumber(l.views)} مشاهدة` : ''}</span></span>
               <span className="t2">{dur(l.durationSec, l.type)}</span>
               <span className="t2" style={{ minWidth: 90, textAlign: 'end' }}>{l.views ? <><Eye aria-hidden style={{ width: 14, height: 14, verticalAlign: -2 }} /> {formatNumber(l.views)}</> : 'لسه'}</span>
-              <IconButton label={`خيارات الدرس ${l.title}`} icon={MoreHorizontal} onClick={() => onMenu(l.title)} />
+              <IconButton label={`خيارات الدرس ${l.title}`} icon={MoreHorizontal} onClick={() => onMenu(l)} />
             </div>
           );
         }) : <div className="empty" style={{ padding: 22 }}><p>الفصل فاضي. ضيف أول درس فيه.</p></div>}
@@ -204,5 +220,123 @@ function CourseSettings({ id, title, price, published }: { id: string; title: st
         </form>
       </section>
     </div>
+  );
+}
+
+/** Lesson actions: rename + view limit, hide/show, move within the chapter, delete. */
+function LessonMenu({ courseId, lesson, chapter, onClose }: { courseId: string; lesson: Lesson | null; chapter: Chapter | null; onClose: () => void }) {
+  const update = useUpdateLesson(courseId);
+  const del = useDeleteLesson(courseId);
+  const reorder = useReorderLessons(courseId);
+  const toast = useToast();
+  const [confirmDel, setConfirmDel] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const close = () => { setConfirmDel(false); setErr(null); onClose(); };
+  const fail = (e: unknown) => toast(e instanceof HttpError ? e.body.message : 'حصلت مشكلة، جرّب تاني', { warn: true });
+  if (!lesson || !chapter) return <Sheet open={false} onClose={close} title="">{null}</Sheet>;
+  const idx = chapter.lessons.findIndex((l) => l.id === lesson.id);
+  const move = async (delta: number) => {
+    const ids = moved(chapter.lessons.map((l) => l.id), idx, delta);
+    if (!ids) return;
+    try { await reorder.mutateAsync({ chapterId: chapter.id, ids }); close(); } catch (e) { fail(e); }
+  };
+  const save = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const title = String(fd.get('title') ?? '').trim();
+    if (title.length < 2) { setErr('اكتب اسم الدرس'); return; }
+    const views = String(fd.get('views'));
+    try { await update.mutateAsync({ id: lesson.id, title, maxViews: views === 'open' ? null : Number(views) }); toast('الدرس اتعدّل', { icon: Check }); close(); } catch (x) { fail(x); }
+  };
+  const toggleHidden = async () => {
+    const hide = lesson.state === 'PUBLISHED';
+    try { await update.mutateAsync({ id: lesson.id, state: hide ? 'DRAFT' : 'PUBLISHED' }); toast(hide ? 'الدرس اتخفى من الطلاب' : 'الدرس رجع ظاهر للطلاب', { icon: hide ? EyeOff : Eye }); close(); } catch (x) { fail(x); }
+  };
+  const remove = async () => {
+    try { await del.mutateAsync(lesson.id); toast(`«${lesson.title}» اتمسح`, { icon: Trash2 }); close(); } catch (x) { fail(x); }
+  };
+  return (
+    <Sheet open onClose={close} title={lesson.title}>
+      <form className="form" onSubmit={(e) => void save(e)} noValidate key={lesson.id}>
+        <Field id="elT" label="اسم الدرس" error={err}><input id="elT" name="title" defaultValue={lesson.title} aria-invalid={!!err} /></Field>
+        <Field id="elV" label="عدد المشاهدات المسموح">
+          <select id="elV" name="views" defaultValue={lesson.maxViews === null ? 'open' : String(lesson.maxViews)}>
+            {[...new Set([2, 3, 5, lesson.maxViews ?? 3])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n}</option>)}<option value="open">مفتوح</option>
+          </select>
+        </Field>
+        <Button type="submit" variant="royal" icon={Check} disabled={update.isPending}>احفظ</Button>
+      </form>
+      <div className="list" style={{ marginTop: 16 }}>
+        <button type="button" className="row row-btn" onClick={() => void toggleHidden()}>{lesson.state === 'PUBLISHED' ? <EyeOff aria-hidden /> : <Eye aria-hidden />}<span className="grow">{lesson.state === 'PUBLISHED' ? 'اخفيه من الطلاب' : 'اظهره للطلاب'}</span></button>
+        <button type="button" className="row row-btn" disabled={idx <= 0} onClick={() => void move(-1)}><ArrowUp aria-hidden /><span className="grow">حرّكه لفوق</span></button>
+        <button type="button" className="row row-btn" disabled={idx >= chapter.lessons.length - 1} onClick={() => void move(1)}><ArrowDown aria-hidden /><span className="grow">حرّكه لتحت</span></button>
+        {confirmDel
+          ? <button type="button" className="row row-btn" onClick={() => void remove()}><Trash2 aria-hidden /><span className="grow" style={{ color: 'var(--coral-text)' }}>متأكد؟ اضغط تاني للمسح نهائيًا</span></button>
+          : <button type="button" className="row row-btn" onClick={() => setConfirmDel(true)}><Trash2 aria-hidden /><span className="grow">امسح الدرس</span></button>}
+      </div>
+    </Sheet>
+  );
+}
+
+function ChapterSheet({ courseId, chapter, onClose }: { courseId: string; chapter: Chapter | null; onClose: () => void }) {
+  const update = useUpdateChapter(courseId);
+  const del = useDeleteChapter(courseId);
+  const toast = useToast();
+  const [confirmDel, setConfirmDel] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const close = () => { setConfirmDel(false); setErr(null); onClose(); };
+  const save = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    if (!chapter) return;
+    const title = String(new FormData(e.currentTarget).get('title') ?? '').trim();
+    if (title.length < 2) { setErr('اكتب اسم الفصل'); return; }
+    try { await update.mutateAsync({ id: chapter.id, title }); toast('الفصل اتعدّل', { icon: Check }); close(); }
+    catch (x) { setErr(x instanceof HttpError ? x.body.message : 'مقدرناش نحفظ'); }
+  };
+  const remove = async () => {
+    if (!chapter) return;
+    try { await del.mutateAsync(chapter.id); toast(`«${chapter.title}» اتمسح بدروسه`, { icon: Trash2 }); close(); }
+    catch (x) { setErr(x instanceof HttpError ? x.body.message : 'مقدرناش نمسح'); }
+  };
+  return (
+    <Sheet open={!!chapter} onClose={close} title="تعديل الفصل">
+      {chapter && (
+        <>
+          <form className="form" onSubmit={(e) => void save(e)} noValidate key={chapter.id}>
+            <Field id="ecT" label="اسم الفصل" error={err}><input id="ecT" name="title" defaultValue={chapter.title} aria-invalid={!!err} /></Field>
+            <Button type="submit" variant="royal" icon={Check} disabled={update.isPending}>احفظ</Button>
+          </form>
+          <div className="list" style={{ marginTop: 16 }}>
+            {confirmDel
+              ? <button type="button" className="row row-btn" onClick={() => void remove()}><Trash2 aria-hidden /><span className="grow" style={{ color: 'var(--coral-text)' }}>هيتمسح الفصل و{chapter.lessons.length} دروس. اضغط تاني للتأكيد</span></button>
+              : <button type="button" className="row row-btn" onClick={() => setConfirmDel(true)}><Trash2 aria-hidden /><span className="grow">امسح الفصل</span></button>}
+          </div>
+        </>
+      )}
+    </Sheet>
+  );
+}
+
+/** Archive (reversible, keeps enrollments) or delete (only when nobody is enrolled). */
+function CourseDanger({ id, title, archived, students, onDeleted }: { id: string; title: string; archived: boolean; students: number; onDeleted: () => void }) {
+  const archive = useArchiveCourse(id);
+  const del = useDeleteCourse(id);
+  const toast = useToast();
+  const [confirmDel, setConfirmDel] = useState(false);
+  const fail = (e: unknown) => toast(e instanceof HttpError ? e.body.message : 'حصلت مشكلة، جرّب تاني', { warn: true });
+  return (
+    <section className="panel" style={{ marginTop: 18 }}>
+      <SecH title="أرشفة أو مسح الكورس" sub={archived ? 'الكورس متأرشف: مش ظاهر في المتجر ولا عند الطلاب' : undefined} />
+      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+        <Button variant="ghost" icon={archived ? ArchiveRestore : Archive} disabled={archive.isPending}
+          onClick={() => void archive.mutateAsync(!archived).then(() => toast(archived ? `«${title}» رجع من الأرشيف` : `«${title}» اتأرشف`, { icon: Archive }), fail)}>
+          {archived ? 'رجّعه من الأرشيف' : 'أرشف الكورس'}
+        </Button>
+        {confirmDel
+          ? <Button variant="coral" icon={Trash2} disabled={del.isPending} onClick={() => void del.mutateAsync().then(() => { toast(`«${title}» اتمسح`, { icon: Trash2 }); onDeleted(); }, (e) => { setConfirmDel(false); fail(e); })}>متأكد؟ امسح نهائيًا</Button>
+          : <Button variant="line" icon={Trash2} onClick={() => setConfirmDel(true)}>امسح الكورس</Button>}
+      </div>
+      {students > 0 && <p className="small muted" style={{ marginTop: 10 }}>فيه {formatNumber(students)} طالب مشترك، فالمسح مش هينفع. استخدم الأرشفة.</p>}
+    </section>
   );
 }

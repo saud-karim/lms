@@ -73,7 +73,7 @@ export class StudentRecordsService {
         row: {
           id: m.userId, name: profile?.name ?? '', phone: profile?.phone ?? '', code: m.studentCode,
           centerName: place?.centerName ?? null, groupName: place?.groupName ?? null,
-          avgScore, attendanceRate, missingHomework: missing, paymentStatus: hasOverdueDue ? 'LATE' : 'PAID', status,
+          avgScore, attendanceRate, missingHomework: missing, paymentStatus: hasOverdueDue ? 'LATE' : 'PAID', status, active: m.active,
         },
       };
     });
@@ -104,7 +104,9 @@ export class StudentRecordsService {
       this.billing.paymentsForStudent(tenantId, studentId),
     ]);
     const parent = parents.get(studentId) ?? null;
+    const [member, placements] = await Promise.all([this.tenancy.getStudent(tenantId, studentId), this.attendance.placements(tenantId)]);
     return {
+      parentId: parent?.id ?? null, grade: member.grade, groupId: placements.get(studentId)?.groupId ?? null,
       ...record.row,
       parentName: parent?.name ?? null, parentPhone: parent?.phone ?? null, joinedAt: record.joinedAt.toISOString(),
       scores,

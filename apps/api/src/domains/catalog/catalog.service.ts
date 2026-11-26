@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   Chapter, CourseDetail, CourseSummary, CreateChapterRequest, CreateCourseRequest, CreateLessonRequest, Lesson, LessonPlayer,
-  LessonProgressRequest, LessonProgressState, StoreCourse, UpdateCourseRequest,
+  LessonProgressRequest, LessonProgressState, StoreCourse, UpdateChapterRequest, UpdateCourseRequest, UpdateLessonRequest,
 } from '@hessa/contracts';
 import type { Course, Lesson as LessonRow } from '@prisma/client';
 import type { z } from 'zod';
@@ -35,7 +35,7 @@ export class CatalogService {
     let courses: Course[];
     if (user.role === 'STUDENT') {
       const ids = await this.enrollment.courseIdsForStudent(user.tenantId, user.userId);
-      courses = await this.prisma.course.findMany({ where: { tenantId: user.tenantId, id: { in: ids }, state: 'PUBLISHED' }, orderBy: { createdAt: 'asc' } });
+      courses = await this.prisma.course.findMany({ where: { tenantId: user.tenantId, id: { in: ids }, state: 'PUBLISHED', archivedAt: null }, orderBy: { createdAt: 'asc' } });
     } else {
       courses = await this.prisma.course.findMany({ where: { tenantId: user.tenantId }, orderBy: { createdAt: 'asc' } });
     }
@@ -47,7 +47,7 @@ export class CatalogService {
     if (!course) throw Errors.notFound('الكورس');
     if (user.role === 'STUDENT') {
       const enrolled = await this.enrollment.isEnrolled(user.tenantId, courseId, user.userId);
-      if (!enrolled || course.state !== 'PUBLISHED') throw Errors.notFound('الكورس');
+      if (!enrolled || course.state !== 'PUBLISHED' || course.archivedAt) throw Errors.notFound('الكورس');
       return this.buildDetail(course, user.userId);
     }
     return this.buildDetail(course);
@@ -73,6 +73,120 @@ export class CatalogService {
     await this.requireCourse(tenantId, courseId);
     await this.prisma.course.updateMany({ where: { id: courseId, tenantId }, data: { state: 'PUBLISHED', updatedAt: this.clock.now() } });
     return this.buildDetail(await this.requireCourse(tenantId, courseId));
+  }
+
+  /** Archived courses disappear from the store and students' lists; enrollments and history are kept. */
+  async setArchived(tenantId: string, courseId: string, archived: boolean): Promise<CourseDetail> {
+    await this.requireCourse(tenantId, courseId);
+    const now = this.clock.now();
+    await this.prisma.course.updateMany({ where: { id: courseId, tenantId }, data: { archivedAt: archived ? now : null, updatedAt: now } });
+    return this.buildDetail(await this.requireCourse(tenantId, courseId));
+  }
+
+  /** Hard delete is only allowed for a course nobody is enrolled in; otherwise archive it. */
+  async deleteCourse(tenantId: string, courseId: string): Promise<{ title: string }> {
+    const course = await this.requireCourse(tenantId, courseId);
+    const enrolled = (await this.enrollment.studentCountsByCourse(tenantId, [courseId])).get(courseId) ?? 0;
+    if (enrolled > 0) {
+      throw Errors.conflict('COURSE_HAS_ENROLLMENTS', 'الكورس فيه ' + enrolled + ' طالب مشترك — مينفعش يتمسح، أرشفه بدل كده');
+    }
+    const chapters = await this.prisma.chapter.findMany({ where: { tenantId, courseId } });
+    await this.prisma.$transaction(async (tx) => {
+      if (chapters.length) await tx.lesson.deleteMany({ where: { tenantId, chapterId: { in: chapters.map((c) => c.id) } } });
+      await tx.chapter.deleteMany({ where: { tenantId, courseId } });
+      await tx.course.deleteMany({ where: { id: courseId, tenantId } });
+    });
+    return { title: course.title };
+  }
+
+  async updateChapter(tenantId: string, chapterId: string, dto: UpdateChapterRequest): Promise<Chapter> {
+    const chapter = await this.requireChapter(tenantId, chapterId);
+    await this.prisma.chapter.updateMany({ where: { id: chapterId, tenantId }, data: { title: dto.title } });
+    await this.touchCourse(tenantId, chapter.courseId);
+    return this.chapterOf(tenantId, chapterId);
+  }
+
+  /** Deletes the chapter with its lessons and closes the gap in positions. */
+  async deleteChapter(tenantId: string, chapterId: string): Promise<void> {
+    const chapter = await this.requireChapter(tenantId, chapterId);
+    await this.prisma.$transaction(async (tx) => {
+      await tx.lesson.deleteMany({ where: { tenantId, chapterId } });
+      await tx.chapter.deleteMany({ where: { id: chapterId, tenantId } });
+    });
+    const rest = await this.prisma.chapter.findMany({ where: { tenantId, courseId: chapter.courseId }, orderBy: { position: 'asc' } });
+    await this.applyOrder('chapter', tenantId, rest.map((c) => c.id));
+    await this.touchCourse(tenantId, chapter.courseId);
+  }
+
+  async reorderChapters(tenantId: string, courseId: string, ids: string[]): Promise<Chapter[]> {
+    await this.requireCourse(tenantId, courseId);
+    const current = await this.prisma.chapter.findMany({ where: { tenantId, courseId } });
+    assertSameSet(current.map((c) => c.id), ids);
+    await this.applyOrder('chapter', tenantId, ids);
+    await this.touchCourse(tenantId, courseId);
+    return (await this.buildDetail(await this.requireCourse(tenantId, courseId))).chapters;
+  }
+
+  async updateLesson(tenantId: string, lessonId: string, dto: UpdateLessonRequest): Promise<Lesson> {
+    const lesson = await this.requireLesson(tenantId, lessonId);
+    await this.prisma.lesson.updateMany({
+      where: { id: lessonId, tenantId },
+      data: { title: dto.title, durationSec: dto.durationSec, maxViews: dto.maxViews, state: dto.state },
+    });
+    const chapter = await this.requireChapter(tenantId, lesson.chapterId);
+    await this.touchCourse(tenantId, chapter.courseId);
+    const views = await this.enrollment.viewsByLesson(tenantId, [lessonId]);
+    return toLesson(await this.requireLesson(tenantId, lessonId), views.get(lessonId) ?? 0);
+  }
+
+  async deleteLesson(tenantId: string, lessonId: string): Promise<void> {
+    const lesson = await this.requireLesson(tenantId, lessonId);
+    await this.prisma.lesson.deleteMany({ where: { id: lessonId, tenantId } });
+    const rest = await this.prisma.lesson.findMany({ where: { tenantId, chapterId: lesson.chapterId }, orderBy: { position: 'asc' } });
+    await this.applyOrder('lesson', tenantId, rest.map((l) => l.id));
+    const chapter = await this.requireChapter(tenantId, lesson.chapterId);
+    await this.touchCourse(tenantId, chapter.courseId);
+  }
+
+  async reorderLessons(tenantId: string, chapterId: string, ids: string[]): Promise<Lesson[]> {
+    const chapter = await this.requireChapter(tenantId, chapterId);
+    const current = await this.prisma.lesson.findMany({ where: { tenantId, chapterId } });
+    assertSameSet(current.map((l) => l.id), ids);
+    await this.applyOrder('lesson', tenantId, ids);
+    await this.touchCourse(tenantId, chapter.courseId);
+    return (await this.chapterOf(tenantId, chapterId)).lessons;
+  }
+
+  private async applyOrder(kind: 'chapter' | 'lesson', tenantId: string, ids: string[]): Promise<void> {
+    await this.prisma.$transaction(async (tx) => {
+      for (const [i, id] of ids.entries()) {
+        if (kind === 'chapter') await tx.chapter.updateMany({ where: { id, tenantId }, data: { position: i + 1 } });
+        else await tx.lesson.updateMany({ where: { id, tenantId }, data: { position: i + 1 } });
+      }
+    });
+  }
+
+  private async requireChapter(tenantId: string, chapterId: string) {
+    const chapter = await this.prisma.chapter.findFirst({ where: { id: chapterId, tenantId } });
+    if (!chapter) throw Errors.notFound('الفصل');
+    return chapter;
+  }
+
+  private async requireLesson(tenantId: string, lessonId: string): Promise<LessonRow> {
+    const lesson = await this.prisma.lesson.findFirst({ where: { id: lessonId, tenantId } });
+    if (!lesson) throw Errors.notFound('الدرس');
+    return lesson;
+  }
+
+  private async chapterOf(tenantId: string, chapterId: string): Promise<Chapter> {
+    const ch = await this.requireChapter(tenantId, chapterId);
+    const lessons = await this.prisma.lesson.findMany({ where: { tenantId, chapterId }, orderBy: { position: 'asc' } });
+    const views = await this.enrollment.viewsByLesson(tenantId, lessons.map((l) => l.id));
+    return { id: ch.id, courseId: ch.courseId, title: ch.title, position: ch.position, lessons: lessons.map((l) => toLesson(l, views.get(l.id) ?? 0)) };
+  }
+
+  private async touchCourse(tenantId: string, courseId: string): Promise<void> {
+    await this.prisma.course.updateMany({ where: { id: courseId, tenantId }, data: { updatedAt: this.clock.now() } });
   }
 
   async createChapter(tenantId: string, courseId: string, dto: z.infer<typeof CreateChapterRequest>): Promise<Chapter> {
@@ -111,7 +225,7 @@ export class CatalogService {
       this.enrollment.progressFor(tenantId, lesson.id, studentId, lesson.maxViews),
     ]);
     return {
-      lesson: { id: lesson.id, title: lesson.title, type: lesson.type, durationSec: lesson.durationSec, maxViews: lesson.maxViews },
+      lesson: { id: lesson.id, title: lesson.title, type: lesson.type, durationSec: lesson.durationSec, maxViews: lesson.maxViews, mediaUrl: lesson.mediaUrl ?? null },
       course: { id: course.id, title: course.title },
       chapter: { id: chapter.id, title: chapter.title },
       siblings: siblings.map((l) => ({ id: l.id, title: l.title, type: l.type, durationSec: l.durationSec, completed: done.has(l.id) })),
@@ -135,7 +249,7 @@ export class CatalogService {
 
   /** Published courses of the tenant, excluding the given ids (the student's store). */
   async publishedCoursesExcept(tenantId: string, excludeIds: string[]): Promise<StoreCourse[]> {
-    const rows = await this.prisma.course.findMany({ where: { tenantId, state: 'PUBLISHED', id: { notIn: excludeIds } }, orderBy: { createdAt: 'asc' } });
+    const rows = await this.prisma.course.findMany({ where: { tenantId, state: 'PUBLISHED', archivedAt: null, id: { notIn: excludeIds } }, orderBy: { createdAt: 'asc' } });
     const lessons = await this.lessonCountsByCourse(tenantId, rows.map((c) => c.id));
     return rows.map((c) => ({
       id: c.id, title: c.title, grade: c.grade, description: c.description, coverSymbol: c.coverSymbol, coverColor: c.coverColor,
@@ -144,7 +258,7 @@ export class CatalogService {
   }
 
   async requirePublishedCourse(tenantId: string, courseId: string): Promise<Course> {
-    const course = await this.prisma.course.findFirst({ where: { id: courseId, tenantId, state: 'PUBLISHED' } });
+    const course = await this.prisma.course.findFirst({ where: { id: courseId, tenantId, state: 'PUBLISHED', archivedAt: null } });
     if (!course) throw Errors.notFound('الكورس');
     return course;
   }
@@ -214,7 +328,7 @@ export class CatalogService {
     return {
       id: c.id, title: c.title, grade: c.grade, coverSymbol: c.coverSymbol, coverColor: c.coverColor,
       pricePiastres: c.pricePiastres, billing: c.billing, state: c.state, studentsCount, lessonsCount,
-      rating: c.rating, monthRevenuePiastres, updatedAt: c.updatedAt.toISOString(),
+      rating: c.rating, monthRevenuePiastres, updatedAt: c.updatedAt.toISOString(), archived: !!c.archivedAt,
     };
   }
 
@@ -239,5 +353,12 @@ export class CatalogService {
         lessons: lessons.filter((l) => l.chapterId === ch.id).map((l) => toLesson(l, views.get(l.id) ?? 0)),
       })),
     };
+  }
+}
+
+function assertSameSet(current: string[], ids: string[]): void {
+  const a = new Set(current);
+  if (ids.length !== a.size || new Set(ids).size !== ids.length || !ids.every((id) => a.has(id))) {
+    throw Errors.invalid('REORDER_MISMATCH', 'الترتيب لازم يشمل كل العناصر مرة واحدة');
   }
 }

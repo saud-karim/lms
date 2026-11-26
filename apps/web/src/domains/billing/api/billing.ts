@@ -1,6 +1,6 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
-import { BillingSummary, CodeBatch, Page, Payment, PurchaseResult, Store, Wallet, type PaymentMethod } from '@hessa/contracts';
+import { BillingSummary, CheckoutStart, CodeBatch, Page, Payment, PaymentIntentStatus, PurchaseResult, SandboxCallback, Store, Wallet, type OnlineMethod, type PaymentMethod } from '@hessa/contracts';
 import { api } from '@/app/api/client';
 
 export const METHOD_LABEL: Record<PaymentMethod, string> = {
@@ -46,7 +46,7 @@ export function useRedeemCode() {
 export function usePayDue() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, method }: { id: string; method: PaymentMethod }) => api('payDue', { params: { id }, body: { method }, schema: Payment }),
+    mutationFn: ({ id, method }: { id: string; method: 'WALLET' }) => api('payDue', { params: { id }, body: { method }, schema: Payment }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['reports', 'parent'] }),
   });
 }
@@ -61,3 +61,24 @@ export function useBuyCourse() {
     },
   });
 }
+
+/* ---------- online payments (Paymob / dev sandbox) ---------- */
+export const useStartDueCheckout = () =>
+  useMutation({ mutationFn: ({ id, method }: { id: string; method: OnlineMethod }) => api('startDueCheckout', { params: { id }, body: { method }, schema: CheckoutStart }) });
+export const useStartTopupCheckout = () =>
+  useMutation({ mutationFn: (b: { method: OnlineMethod; amountPiastres: number }) => api('startTopupCheckout', { body: b, schema: CheckoutStart }) });
+/** Polls every 2s while PENDING (the webhook may land a moment after the redirect). */
+export const usePaymentIntent = (id: string | null) =>
+  useQuery({
+    queryKey: ['payment-intent', id],
+    enabled: !!id,
+    queryFn: () => api('paymentIntentStatus', { params: { id: id! }, schema: PaymentIntentStatus }),
+    refetchInterval: (q) => (q.state.data?.status === 'PENDING' ? 2000 : false),
+  });
+/** Dev sandbox: ask the API for a signed callback, then post it to the same webhook path Paymob uses. */
+export async function completeSandbox(intentId: string, success: boolean): Promise<void> {
+  const cb = await api('sandboxCallback', { params: { id: intentId }, body: { success }, schema: SandboxCallback });
+  await api('paymobWebhook', { query: { hmac: cb.hmac }, body: cb.payload });
+}
+/** Leaves the SPA for the provider's checkout page. */
+export const goToCheckout = (url: string) => { window.location.assign(url); };

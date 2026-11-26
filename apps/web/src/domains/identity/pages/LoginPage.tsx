@@ -1,11 +1,12 @@
 import { useState, type FormEvent } from 'react';
 import { Check, Eye, EyeOff, GraduationCap, Hand, HeartHandshake, Loader2, Moon, Presentation, Sun, Video } from 'lucide-react';
-import { LoginRequest, type DemoLoginRequest } from '@hessa/contracts';
+import { ForgotPasswordRequest, LoginRequest, ResetPasswordRequest, type DemoLoginRequest } from '@hessa/contracts';
 import { homeOf, useAuth } from '@/app/auth/AuthContext';
 import { HttpError } from '@/app/api/client';
 import { useGo } from '@/app/shell/useGo';
 import { useTheme } from '@/app/shell/theme';
 import { Button, Field, IconButton, Sheet, useToast } from '@/shared/ui';
+import { useForgotPassword, useResetPassword } from '../api/account';
 
 const GREET: Record<DemoLoginRequest['role'], string> = { teacher: 'أهلاً يا أستاذ أحمد', student: 'أهلاً يا مريم', parent: 'أهلاً يا أستاذ خالد' };
 
@@ -100,12 +101,70 @@ export function LoginPage() {
         </div>
       </main>
       <Sheet open={forgot} onClose={() => setForgot(false)} title="نسيت كلمة السر">
-        <form className="form" onSubmit={(e) => { e.preventDefault(); setForgot(false); toast('هيوصلك كود على الموبايل خلال دقيقة', { icon: Check }); }}>
-          <p className="muted">هنبعتلك كود على الموبايل تعمل بيه كلمة سر جديدة.</p>
-          <Field id="fgP" label="رقم الموبايل"><input id="fgP" dir="ltr" inputMode="tel" defaultValue={phone} /></Field>
-          <Button type="submit" variant="royal">ابعت الكود</Button>
-        </form>
+        {forgot && <ForgotFlow initialPhone={phone} onDone={(p) => { setForgot(false); setPhone(p); setPassword(''); toast('كلمة السر اتغيّرت، ادخل بالجديدة', { icon: Check }); }} />}
       </Sheet>
     </div>
+  );
+}
+
+/** Step 1: phone → SMS code (the API answers the same whether or not the phone exists). Step 2: code + new password. */
+function ForgotFlow({ initialPhone, onDone }: { initialPhone: string; onDone: (phone: string) => void }) {
+  const forgot = useForgotPassword();
+  const reset = useResetPassword();
+  const [step, setStep] = useState<'phone' | 'code'>('phone');
+  const [phone, setPhone] = useState(initialPhone);
+  const [errs, setErrs] = useState<Record<string, string>>({});
+  const [sentAt, setSentAt] = useState(0);
+
+  const send = async (e?: FormEvent) => {
+    e?.preventDefault();
+    const parsed = ForgotPasswordRequest.safeParse({ phone: phone.trim() });
+    if (!parsed.success) { setErrs({ phone: parsed.error.issues[0]?.message ?? 'رقم غير صالح' }); return; }
+    setErrs({});
+    try { await forgot.mutateAsync(parsed.data); setSentAt(Date.now()); setStep('code'); }
+    catch (x) { setErrs({ phone: x instanceof HttpError ? x.body.message : 'مش قادرين نوصل للسيرفر، جرّب تاني' }); }
+  };
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = new FormData(e.currentTarget);
+    const parsed = ResetPasswordRequest.safeParse({ phone: phone.trim(), code: String(f.get('code') ?? '').trim(), newPassword: String(f.get('newPassword') ?? '') });
+    const next: Record<string, string> = {};
+    if (!parsed.success) for (const i of parsed.error.issues) next[String(i.path[0])] ??= i.message;
+    if (parsed.success && parsed.data.newPassword !== String(f.get('confirm') ?? '')) next.confirm = 'التأكيد مش زي كلمة السر الجديدة';
+    setErrs(next);
+    if (!parsed.success || Object.keys(next).length) return;
+    try { await reset.mutateAsync(parsed.data); onDone(parsed.data.phone); }
+    catch (x) { setErrs({ code: x instanceof HttpError ? x.body.message : 'مقدرناش نغيّر كلمة السر' }); }
+  };
+
+  if (step === 'phone') {
+    return (
+      <form key="phone" className="form" onSubmit={(e) => void send(e)} noValidate aria-label="طلب كود الاستعادة">
+        <p className="muted">هنبعتلك كود من 6 أرقام على الموبايل تعمل بيه كلمة سر جديدة.</p>
+        <Field id="fgP" label="رقم الموبايل" error={errs.phone}>
+          <input id="fgP" dir="ltr" inputMode="tel" autoComplete="username" value={phone} onChange={(e) => setPhone(e.target.value)} aria-invalid={!!errs.phone} />
+        </Field>
+        <Button type="submit" variant="royal" disabled={forgot.isPending}>{forgot.isPending ? 'بنبعت...' : 'ابعت الكود'}</Button>
+      </form>
+    );
+  }
+  const canResend = Date.now() - sentAt > 60_000;
+  return (
+    <form key="code" className="form" onSubmit={(e) => void submit(e)} noValidate aria-label="كلمة سر جديدة">
+      <p className="muted">لو الرقم <span className="ltr">{phone}</span> متسجّل عندنا هيوصلك كود خلال دقيقة. الكود صالح 10 دقايق.</p>
+      <Field id="fgC" label="الكود" error={errs.code}>
+        <input id="fgC" name="code" dir="ltr" inputMode="numeric" autoComplete="one-time-code" maxLength={6} aria-invalid={!!errs.code} />
+      </Field>
+      <Field id="fgN" label="كلمة السر الجديدة" error={errs.newPassword}>
+        <input id="fgN" name="newPassword" type="password" dir="ltr" autoComplete="new-password" aria-invalid={!!errs.newPassword} />
+      </Field>
+      <Field id="fgK" label="أكّد كلمة السر الجديدة" error={errs.confirm}>
+        <input id="fgK" name="confirm" type="password" dir="ltr" autoComplete="new-password" aria-invalid={!!errs.confirm} />
+      </Field>
+      <Button type="submit" variant="royal" disabled={reset.isPending}>غيّر كلمة السر</Button>
+      <button type="button" className="link-btn" disabled={!canResend || forgot.isPending} onClick={() => void send()}>
+        {canResend ? 'ابعت الكود تاني' : 'تقدر تطلب كود تاني بعد دقيقة'}
+      </button>
+    </form>
   );
 }

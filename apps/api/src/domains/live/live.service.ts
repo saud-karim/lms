@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { AttachRecordingRequest, Lesson, LiveSession, Recording, ScheduleLiveRequest } from '@hessa/contracts';
+import { AttachRecordingRequest, Lesson, LiveSession, Recording, RescheduleLiveRequest, ScheduleLiveRequest } from '@hessa/contracts';
 import type { LiveSession as LiveRow, Recording as RecordingRow } from '@prisma/client';
 import type { z } from 'zod';
 import type { AuthUser } from '../../shared/auth/auth-user';
@@ -9,6 +9,7 @@ import { Errors } from '../../shared/errors/domain-error';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { startOfCairoDay, DAY_MS } from '../../shared/time';
 import { CatalogService } from '../catalog/catalog.service';
+import { CommunicationService } from '../communication/communication.service';
 import { EnrollmentService } from '../enrollment/enrollment.service';
 import { TenancyService } from '../tenancy/tenancy.service';
 import { DEFAULT_PROCESSING_MS, recordingState } from './domain/recording-processing';
@@ -34,11 +35,18 @@ export class LiveService {
     private readonly enrollment: EnrollmentService,
     private readonly tenancy: TenancyService,
     private readonly clock: Clock,
+    private readonly communication: CommunicationService,
   ) {}
 
+  /** Students only see upcoming/live sessions that are open to everyone or belong to a course they are enrolled in (meetUrl is the paid seat). */
   async list(user: AuthUser): Promise<LiveSession[]> {
+    const student = user.role === 'STUDENT';
+    const courseIds = student ? await this.enrollment.courseIdsForStudent(user.tenantId, user.userId) : [];
     const rows = await this.prisma.liveSession.findMany({
-      where: { tenantId: user.tenantId, ...(user.role === 'STUDENT' ? { status: { not: 'ENDED' as const } } : {}) },
+      where: {
+        tenantId: user.tenantId,
+        ...(student ? { status: { notIn: ['ENDED' as const, 'CANCELLED' as const] }, OR: [{ courseId: null }, { courseId: { in: courseIds } }] } : {}),
+      },
       orderBy: { startsAt: 'asc' },
     });
     return rows.map(toLiveSession);
@@ -66,6 +74,7 @@ export class LiveService {
   async start(tenantId: string, id: string): Promise<LiveSession> {
     const session = await this.requireSession(tenantId, id);
     if (session.status === 'ENDED') throw Errors.conflict('LIVE_ENDED', 'انتهى هذا البث');
+    if (session.status === 'CANCELLED') throw Errors.conflict('LIVE_CANCELLED', 'البث ده اتلغى');
     if (session.status === 'SCHEDULED') {
       await this.prisma.liveSession.updateMany({ where: { id, tenantId, status: 'SCHEDULED' }, data: { status: 'LIVE', startedAt: this.clock.now() } });
     }
@@ -91,6 +100,34 @@ export class LiveService {
     return this.toRecording(recording, now);
   }
 
+  /** Only a SCHEDULED session can be cancelled; invited students are notified. */
+  async cancel(tenantId: string, id: string): Promise<LiveSession> {
+    const session = await this.requireSession(tenantId, id);
+    if (session.status !== 'SCHEDULED') throw Errors.conflict('LIVE_NOT_SCHEDULED', 'مينفعش تلغي بث بدأ أو خلص');
+    const claimed = await this.prisma.liveSession.updateMany({ where: { id, tenantId, status: 'SCHEDULED' }, data: { status: 'CANCELLED' } });
+    if (claimed.count === 0) throw Errors.conflict('LIVE_NOT_SCHEDULED', 'مينفعش تلغي بث بدأ أو خلص');
+    await this.notifyInvited(session, 'اتلغى البث: ' + session.title, 'المدرس لغى البث المباشر اللي كان معاده ' + cairoLabel(session.startsAt) + '.');
+    return toLiveSession(await this.requireSession(tenantId, id));
+  }
+
+  async reschedule(tenantId: string, id: string, dto: RescheduleLiveRequest): Promise<LiveSession> {
+    const session = await this.requireSession(tenantId, id);
+    if (session.status !== 'SCHEDULED') throw Errors.conflict('LIVE_NOT_SCHEDULED', 'مينفعش تغيّر معاد بث بدأ أو خلص أو اتلغى');
+    const startsAt = new Date(dto.startsAt);
+    if (Number.isNaN(startsAt.getTime())) throw Errors.invalid('VALIDATION_ERROR', 'موعد البث غير صالح');
+    if (startsAt.getTime() < this.clock.now().getTime()) throw Errors.invalid('LIVE_IN_PAST', 'المعاد الجديد لازم يكون في المستقبل');
+    await this.prisma.liveSession.updateMany({ where: { id, tenantId, status: 'SCHEDULED' }, data: { startsAt, durationMin: dto.durationMin ?? session.durationMin } });
+    await this.notifyInvited(session, 'معاد جديد للبث: ' + session.title, 'البث اتنقل لـ ' + cairoLabel(startsAt) + '.');
+    return toLiveSession(await this.requireSession(tenantId, id));
+  }
+
+  private async notifyInvited(session: LiveRow, title: string, body: string): Promise<void> {
+    const ids = session.courseId
+      ? await this.enrollment.studentIdsForCourse(session.tenantId, session.courseId)
+      : (await this.tenancy.listStudents(session.tenantId)).filter((s) => s.active).map((s) => s.userId);
+    await this.communication.notifyMany(session.tenantId, ids, title, body);
+  }
+
   async listRecordings(tenantId: string): Promise<Recording[]> {
     const now = this.clock.now();
     const rows = await this.prisma.recording.findMany({ where: { tenantId }, orderBy: { createdAt: 'desc' } });
@@ -114,7 +151,7 @@ export class LiveService {
 
   async nextUpcoming(tenantId: string): Promise<LiveSession | null> {
     const now = this.clock.now();
-    const rows = await this.prisma.liveSession.findMany({ where: { tenantId, status: { not: 'ENDED' }, startsAt: { gte: new Date(now.getTime() - 3 * 3_600_000) } }, orderBy: { startsAt: 'asc' }, take: 1 });
+    const rows = await this.prisma.liveSession.findMany({ where: { tenantId, status: { notIn: ['ENDED', 'CANCELLED'] }, startsAt: { gte: new Date(now.getTime() - 3 * 3_600_000) } }, orderBy: { startsAt: 'asc' }, take: 1 });
     return rows[0] ? toLiveSession(rows[0]) : null;
   }
 
@@ -137,4 +174,8 @@ export class LiveService {
       progress: state.progress, attachedLessonId: r.attachedLessonId, createdAt: r.createdAt.toISOString(),
     };
   }
+}
+
+function cairoLabel(d: Date): string {
+  return d.toLocaleString('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', weekday: 'long', day: 'numeric', month: 'long', hour: 'numeric', minute: '2-digit' });
 }

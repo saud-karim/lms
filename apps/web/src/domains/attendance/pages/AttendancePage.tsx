@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useMutation } from '@tanstack/react-query';
-import { CheckCheck, MapPin, MessageCircle, QrCode, RotateCcw, ScanLine, Send, Smartphone, Square } from 'lucide-react';
+import { CalendarDays, CheckCheck, MapPin, MessageCircle, QrCode, RotateCcw, ScanLine, Send, Smartphone, Square, UserCheck, UserX } from 'lucide-react';
 import { z } from 'zod';
 import type { StudentRow } from '@hessa/contracts';
-import { api } from '@/app/api/client';
+import { api, HttpError } from '@/app/api/client';
 import { fmtTime } from '@/shared/lib/time';
-import { Avatar, Button, Chip, ELEMS, EmptyState, FilterChips, Hero, SecH, View, useMorph, useToast } from '@/shared/ui';
-import { useGroups, useStudents } from '@/domains/people/api/people';
+import { Avatar, Button, Chip, ELEMS, EmptyState, Field, FilterChips, Hero, SecH, View, useMorph, useToast } from '@/shared/ui';
+import { useAttendanceRoster, useGroups, useSetAttendance, useStudents } from '@/domains/people/api/people';
 
 const ScanResult = z.object({ studentName: z.string(), present: z.boolean() });
 type Row = { id: string; name: string; at: string; late: number; isNew: boolean };
@@ -100,6 +100,37 @@ export function AttendancePage() {
           )}
         </div>
       </div>
+      <ManualAttendance groupId={groupId} />
     </View>
+  );
+}
+
+const cairoToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Cairo' }).format(new Date());
+
+/** Manual set/edit of attendance for any past day (every change is audited on the server). */
+function ManualAttendance({ groupId }: { groupId: string }) {
+  const [date, setDate] = useState(cairoToday());
+  const roster = useAttendanceRoster(groupId, date);
+  const set = useSetAttendance();
+  const toast = useToast();
+  const mark = async (studentId: string, name: string, present: boolean) => {
+    try { await set.mutateAsync({ groupId, studentId, date, present }); toast(`${name}: ${present ? 'حاضر' : 'غايب'}`, { icon: present ? UserCheck : UserX }); }
+    catch (x) { toast(x instanceof HttpError ? x.body.message : 'مقدرناش نسجّل الحضور', { warn: true }); }
+  };
+  return (
+    <section className="list" style={{ marginTop: 24 }}>
+      <SecH title="تسجيل يدوي" sub="عدّل حضور أي يوم فات" style={{ padding: '12px 18px 0' }}
+        action={<Field id="maDate" label="اليوم"><input id="maDate" type="date" dir="ltr" value={date} max={cairoToday()} onChange={(e) => setDate(e.target.value)} /></Field>} />
+      {roster.isPending ? <div className="sk" style={{ height: 120, margin: 18 }} aria-busy="true" />
+        : roster.data?.length ? roster.data.map((r, i) => (
+          <div key={r.studentId} className="att-row">
+            <Avatar name={r.name} i={i} />
+            <span className="grow"><b style={{ display: 'block' }}>{r.name}</b><span className="small muted ltr">{r.code}</span></span>
+            {r.present === null && <Chip tone="grey" icon={CalendarDays}>مش متسجّل</Chip>}
+            <Button size="sm" variant={r.present === true ? 'mint' : 'ghost'} icon={UserCheck} aria-pressed={r.present === true} disabled={set.isPending} onClick={() => void mark(r.studentId, r.name, true)}>حاضر</Button>
+            <Button size="sm" variant={r.present === false ? 'coral' : 'ghost'} icon={UserX} aria-pressed={r.present === false} disabled={set.isPending} onClick={() => void mark(r.studentId, r.name, false)}>غايب</Button>
+          </div>
+        )) : <EmptyState title="مفيش طلاب في المجموعة دي">ضيف طلاب للمجموعة من صفحة الطلاب.</EmptyState>}
+    </section>
   );
 }

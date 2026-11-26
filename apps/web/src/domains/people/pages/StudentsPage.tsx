@@ -135,7 +135,8 @@ function AddStudentSheet({ open, initialName, onClose }: { open: boolean; initia
     try {
       const s = await create.mutateAsync(r.data);
       onClose();
-      toast(`اتضاف ${s.name}، وكوده ${s.code}`, { icon: UserPlus });
+      const pw = [s.temporaryPassword && `كلمة السر المؤقتة للطالب: ${s.temporaryPassword}`, s.parentTemporaryPassword && `ولولي الأمر: ${s.parentTemporaryPassword}`].filter(Boolean).join(' — ');
+      toast(`اتضاف ${s.name}، وكوده ${s.code}${pw ? `. ${pw} (اتبعتت SMS كمان)` : ''}`, { icon: UserPlus });
     } catch (err) { setErrors({ phone: err instanceof HttpError ? err.body.message : 'حصلت مشكلة' }); }
   };
   return (

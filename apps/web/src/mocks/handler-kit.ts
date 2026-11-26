@@ -43,13 +43,13 @@ export function on(key: RouteKey, guard: Guard, fn: (c: Ctx) => Response | Promi
       throw e;
     }
   };
-  const m = method.toLowerCase() as 'get' | 'post' | 'patch';
+  const m = method.toLowerCase() as 'get' | 'post' | 'patch' | 'put' | 'delete';
   return http[m](API_BASE + path, resolver as unknown as AnyResolver);
 }
 type AnyResolver = Parameters<typeof http.get>[1];
 export const raw = (key: RouteKey, fn: (info: { request: Request }) => Response | Promise<Response>) => {
   const [method, path] = API_ROUTES[key].split(' ') as [string, string];
   const r = async (info: { request: Request }) => { await delay(import.meta.env.MODE === 'test' ? 0 : 250); return fn(info); };
-  return http[method.toLowerCase() as 'get' | 'post'](API_BASE + path, r as unknown as AnyResolver);
+  return http[method.toLowerCase() as 'get' | 'post' | 'put' | 'delete'](API_BASE + path, r as unknown as AnyResolver);
 };
 

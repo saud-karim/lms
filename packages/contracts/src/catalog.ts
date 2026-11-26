@@ -20,6 +20,8 @@ export const CourseSummary = z.object({
   pricePiastres: Piastres, billing: z.enum(['MONTHLY', 'ONE_TIME']), state: PublishState,
   studentsCount: z.number().int(), lessonsCount: z.number().int(), rating: z.number().nullable(),
   monthRevenuePiastres: Piastres, updatedAt: IsoDate,
+  /** Archived courses are hidden from the store and students' lists. */
+  archived: z.boolean().optional(),
 });
 export type CourseSummary = z.infer<typeof CourseSummary>;
 
@@ -40,3 +42,14 @@ export const CreateLessonRequest = z.object({
   maxViews: z.number().int().min(1).nullable().default(3),
 });
 export type CreateLessonRequest = z.infer<typeof CreateLessonRequest>;
+
+export const UpdateChapterRequest = z.object({ title: z.string().trim().min(2) });
+export type UpdateChapterRequest = z.infer<typeof UpdateChapterRequest>;
+export const UpdateLessonRequest = z.object({
+  title: z.string().trim().min(2), durationSec: z.number().int().min(0).nullable(), maxViews: z.number().int().min(1).nullable(),
+  state: PublishState,
+}).partial();
+export type UpdateLessonRequest = z.infer<typeof UpdateLessonRequest>;
+/** The full ordered list of sibling ids (chapters of a course, or lessons of a chapter). */
+export const ReorderRequest = z.object({ ids: z.array(Id).min(1) });
+export type ReorderRequest = z.infer<typeof ReorderRequest>;

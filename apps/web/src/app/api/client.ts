@@ -1,4 +1,4 @@
-import { API_ROUTES, ApiError, AuthResponse } from '@hessa/contracts';
+import { API_ROUTES, ApiError, AuthResponse, TOTAL_COUNT_HEADER } from '@hessa/contracts';
 import type { z } from 'zod';
 
 export type RouteKey = keyof typeof API_ROUTES;
@@ -43,7 +43,7 @@ async function refreshOnce(): Promise<boolean> {
   refreshing ??= (async () => {
     try {
       const { method, path } = resolveRoute('refresh');
-      const res = await fetch(API_BASE + path, { method, credentials: 'include' });
+      const res = await fetch(API_BASE + path, { method, credentials: 'include', headers: { 'X-Requested-With': 'fetch' } });
       if (!res.ok) return false;
       const data = AuthResponse.parse(await res.json());
       accessToken = data.accessToken;
@@ -62,7 +62,8 @@ async function send(key: RouteKey, o: CallOpts<z.ZodTypeAny>): Promise<Response>
   const qs = o.query
     ? '?' + new URLSearchParams(Object.entries(o.query).filter(([, v]) => v !== undefined && v !== '').map(([k, v]) => [k, String(v)])).toString()
     : '';
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  // X-Requested-With: the API requires it on cookie-authenticated refresh/logout (CSRF defence).
+  const headers: Record<string, string> = { Accept: 'application/json', 'X-Requested-With': 'fetch' };
   if (o.body !== undefined) headers['Content-Type'] = 'application/json';
   if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
   return fetch(API_BASE + path + (qs === '?' ? '' : qs), {
@@ -71,7 +72,7 @@ async function send(key: RouteKey, o: CallOpts<z.ZodTypeAny>): Promise<Response>
   });
 }
 
-const AUTH_ROUTES: RouteKey[] = ['login', 'demoLogin', 'refresh', 'logout'];
+const AUTH_ROUTES: RouteKey[] = ['login', 'demoLogin', 'refresh', 'logout', 'paymobWebhook', 'sandboxCallback'];
 
 /** Typed call against a contract route. Responses are validated with the contract schema. */
 export async function api<S extends z.ZodTypeAny = z.ZodUnknown>(key: RouteKey, o: CallOpts<S> = {}): Promise<z.infer<S>> {
@@ -90,3 +91,20 @@ export async function api<S extends z.ZodTypeAny = z.ZodUnknown>(key: RouteKey, 
   return o.schema ? o.schema.parse(json) : json;
 }
 
+
+/** List route with optional ?page&pageSize: returns the items plus the full size from X-Total-Count. */
+export async function apiList<S extends z.ZodTypeAny>(key: RouteKey, o: CallOpts<S> & { schema: S }): Promise<{ items: z.infer<S>; total: number }> {
+  let res = await send(key, o);
+  if (res.status === 401) {
+    if (await refreshOnce()) res = await send(key, o);
+    else { accessToken = null; listeners.forEach((fn) => fn()); }
+  }
+  if (!res.ok) {
+    let body: ApiError = { code: 'HTTP_' + res.status, message: 'حصلت مشكلة، جرّب تاني' };
+    try { body = ApiError.parse(await res.json()); } catch { /* keep default */ }
+    throw new HttpError(res.status, body);
+  }
+  const items = o.schema.parse(await res.json()) as z.infer<S>;
+  const header = Number(res.headers.get(TOTAL_COUNT_HEADER));
+  return { items, total: Number.isFinite(header) && res.headers.has(TOTAL_COUNT_HEADER) ? header : (items as unknown[]).length };
+}

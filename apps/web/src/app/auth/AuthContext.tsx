@@ -21,6 +21,8 @@ type AuthState = {
   login: (b: LoginRequest) => Promise<SessionUser>;
   demo: (role: DemoLoginRequest['role']) => Promise<SessionUser>;
   logout: () => Promise<void>;
+  /** Clears the first-login flag after the forced password change. */
+  passwordChanged: () => void;
 };
 const Ctx = createContext<AuthState | null>(null);
 
@@ -59,6 +61,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setUser(null);
       setStatus('anon');
     },
+    passwordChanged: () => setUser((u) => (u ? { ...u, mustChangePassword: false } : u)),
   }), [status, user, accept, qc]);
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

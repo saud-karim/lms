@@ -1,13 +1,13 @@
 import { useState } from 'react';
-import { Building2, Eye, EyeOff, KeyRound, MapPin, Moon, Phone, User, Users } from 'lucide-react';
+import { Eye, EyeOff, KeyRound, Moon, Phone, User } from 'lucide-react';
 import { ChangePasswordRequest } from '@hessa/contracts';
 import { HttpError } from '@/app/api/client';
 import { useSessionUser } from '@/app/auth/AuthContext';
 import { useTheme } from '@/app/shell/theme';
-import { formatNumber } from '@/shared/lib/money';
-import { Button, Chip, ELEMS, Field, Hero, IconButton, SecH, View, useToast } from '@/shared/ui';
-import { useCenters, useGroups } from '@/domains/people/api/people';
+import { Button, ELEMS, Field, Hero, IconButton, SecH, View, useToast } from '@/shared/ui';
+import { PlacesEditor } from '@/domains/attendance/components/PlacesEditor';
 import { useChangePassword } from '../api/account';
+import { AuditList } from '../components/AuditList';
 
 /** Account settings for every role; teachers also see their centers and groups. */
 export function SettingsPage() {
@@ -28,7 +28,8 @@ export function SettingsPage() {
         </section>
         <PasswordForm />
       </div>
-      {teacher && <TeacherPlaces />}
+      {teacher && <PlacesEditor />}
+      {user.role === 'OWNER' && <AuditList />}
     </View>
   );
 }
@@ -76,30 +77,5 @@ function PasswordForm() {
         <Button type="submit" variant="royal" icon={KeyRound} disabled={change.isPending}>غيّر كلمة السر</Button>
       </form>
     </section>
-  );
-}
-
-function TeacherPlaces() {
-  const centers = useCenters();
-  const groups = useGroups();
-  return (
-    <div className="grid-2 stagger" style={{ marginTop: 24 }}>
-      <section>
-        <SecH title="السناتر" sub={centers.data ? `${centers.data.length} سناتر` : undefined} />
-        <div className="list">
-          {centers.data?.map((c) => (
-            <div key={c.id} className="row"><span className="ico-box c-royal"><Building2 aria-hidden /></span><span className="grow"><span className="t1">{c.name}</span><span className="t2">{c.address}</span></span><Chip tone="grey" icon={Users}>{formatNumber(c.studentsCount)}</Chip></div>
-          ))}
-        </div>
-      </section>
-      <section>
-        <SecH title="المجموعات" sub={groups.data ? `${groups.data.length} مجموعات` : undefined} />
-        <div className="list">
-          {groups.data?.map((g) => (
-            <div key={g.id} className="row"><span className="ico-box c-mint"><MapPin aria-hidden /></span><span className="grow"><span className="t1">{g.name}</span><span className="t2">{centers.data?.find((c) => c.id === g.centerId)?.name}، {g.schedule}</span></span><Chip tone="grey" icon={Users}>{g.studentsCount}</Chip></div>
-          ))}
-        </div>
-      </section>
-    </div>
   );
 }

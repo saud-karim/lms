@@ -1,5 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { AttemptResult, AttemptStart, CreateExamRequest, ExamResults, ExamSummary, SubmitAttemptRequest, TeacherQuestion } from '@hessa/contracts';
+import {
+  AttemptResult, AttemptStart, CreateExamRequest, ExamDetail, ExamResults, ExamSummary, QuestionRequest, SubmitAttemptRequest, TeacherQuestion,
+  UpdateExamRequest,
+} from '@hessa/contracts';
 import type { Attempt, Exam } from '@prisma/client';
 import type { z } from 'zod';
 import { AuthUser } from '../../shared/auth/auth-user';
@@ -56,13 +59,97 @@ export class AssessmentService {
       const created = await tx.exam.create({
         data: {
           tenantId, courseId: dto.courseId, title: dto.title, opensAt, closesAt: new Date(opensAt.getTime() + EXAM_WINDOW_MS),
-          durationMin: dto.durationMin, state: 'PUBLISHED',
+          durationMin: dto.durationMin, state: dto.publish === false ? 'DRAFT' : 'PUBLISHED',
         },
       });
       await tx.examQuestion.createMany({ data: questionIds.map((questionId, i) => ({ tenantId, examId: created.id, questionId, position: i + 1 })) });
       return created;
     });
     return (await this.summaries(tenantId, [exam]))[0];
+  }
+
+  async createQuestion(tenantId: string, dto: QuestionRequest): Promise<z.infer<typeof TeacherQuestion>> {
+    const q = await this.prisma.question.create({
+      data: { tenantId, courseId: null, chapterTitle: dto.chapterTitle, text: dto.text, choices: dto.choices, correctIndex: dto.correctIndex, difficulty: dto.difficulty },
+    });
+    return { ...toStudentQuestion(q), correctIndex: q.correctIndex };
+  }
+
+  /** Editing a question that already has answers would silently regrade nothing — block it. */
+  async updateQuestion(tenantId: string, id: string, dto: QuestionRequest): Promise<z.infer<typeof TeacherQuestion>> {
+    await this.requireQuestion(tenantId, id);
+    if ((await this.prisma.attemptAnswer.count({ where: { tenantId, questionId: id } })) > 0) {
+      throw Errors.conflict('QUESTION_ANSWERED', 'السؤال ده اتجاوب عليه في امتحان — اعمل سؤال جديد بدل ما تعدّله');
+    }
+    await this.prisma.question.updateMany({
+      where: { id, tenantId },
+      data: { text: dto.text, choices: dto.choices, correctIndex: dto.correctIndex, difficulty: dto.difficulty, chapterTitle: dto.chapterTitle },
+    });
+    const q = await this.requireQuestion(tenantId, id);
+    return { ...toStudentQuestion(q), correctIndex: q.correctIndex };
+  }
+
+  async deleteQuestion(tenantId: string, id: string): Promise<void> {
+    await this.requireQuestion(tenantId, id);
+    if ((await this.prisma.examQuestion.count({ where: { tenantId, questionId: id } })) > 0) {
+      throw Errors.conflict('QUESTION_IN_USE', 'السؤال مستخدم في امتحان — شيله من الامتحان الأول');
+    }
+    await this.prisma.question.deleteMany({ where: { id, tenantId } });
+  }
+
+  async examDetail(tenantId: string, examId: string): Promise<ExamDetail> {
+    const exam = await this.requireExam(tenantId, examId);
+    const [links, attemptsCount] = await Promise.all([
+      this.prisma.examQuestion.findMany({ where: { tenantId, examId }, orderBy: { position: 'asc' } }),
+      this.prisma.attempt.count({ where: { tenantId, examId } }),
+    ]);
+    return {
+      id: exam.id, title: exam.title, courseId: exam.courseId, opensAt: exam.opensAt.toISOString(), durationMin: exam.durationMin,
+      state: exam.state, questionIds: links.map((l) => l.questionId), attemptsCount,
+    };
+  }
+
+  /** Title/time edits are always allowed; the question set is frozen once any student started an attempt. */
+  async updateExam(tenantId: string, examId: string, dto: UpdateExamRequest): Promise<{ summary: ExamSummary; changed: string[] }> {
+    const exam = await this.requireExam(tenantId, examId);
+    const changed: string[] = [];
+    let opensAt: Date | undefined;
+    if (dto.opensAt !== undefined) {
+      opensAt = new Date(dto.opensAt);
+      if (Number.isNaN(opensAt.getTime())) throw Errors.invalid('VALIDATION_ERROR', 'موعد الامتحان غير صالح');
+    }
+    if (dto.questionIds) {
+      if ((await this.prisma.attempt.count({ where: { tenantId, examId } })) > 0) {
+        throw Errors.conflict('EXAM_HAS_ATTEMPTS', 'في طلاب بدأوا الامتحان — مينفعش تغيّر الأسئلة دلوقتي');
+      }
+      const questionIds = [...new Set(dto.questionIds)];
+      const found = await this.prisma.question.count({ where: { tenantId, id: { in: questionIds } } });
+      if (found !== questionIds.length) throw Errors.invalid('UNKNOWN_QUESTIONS', 'بعض الأسئلة غير موجودة في بنك الأسئلة');
+      await this.prisma.$transaction(async (tx) => {
+        await tx.examQuestion.deleteMany({ where: { tenantId, examId } });
+        await tx.examQuestion.createMany({ data: questionIds.map((questionId, i) => ({ tenantId, examId, questionId, position: i + 1 })) });
+      });
+      changed.push('questionIds');
+    }
+    const data: { title?: string; opensAt?: Date; closesAt?: Date; durationMin?: number } = {};
+    if (dto.title !== undefined) { data.title = dto.title; changed.push('title'); }
+    if (opensAt) { data.opensAt = opensAt; data.closesAt = new Date(opensAt.getTime() + EXAM_WINDOW_MS); changed.push('opensAt'); }
+    if (dto.durationMin !== undefined) { data.durationMin = dto.durationMin; changed.push('durationMin'); }
+    if (Object.keys(data).length) await this.prisma.exam.updateMany({ where: { id: exam.id, tenantId }, data });
+    return { summary: (await this.summaries(tenantId, [await this.requireExam(tenantId, examId)]))[0], changed };
+  }
+
+  async publishExam(tenantId: string, examId: string): Promise<ExamSummary> {
+    await this.requireExam(tenantId, examId);
+    if ((await this.prisma.examQuestion.count({ where: { tenantId, examId } })) === 0) throw Errors.invalid('EXAM_EMPTY', 'ضيف أسئلة للامتحان الأول');
+    await this.prisma.exam.updateMany({ where: { id: examId, tenantId }, data: { state: 'PUBLISHED' } });
+    return (await this.summaries(tenantId, [await this.requireExam(tenantId, examId)]))[0];
+  }
+
+  private async requireQuestion(tenantId: string, id: string) {
+    const q = await this.prisma.question.findFirst({ where: { id, tenantId } });
+    if (!q) throw Errors.notFound('السؤال');
+    return q;
   }
 
   async results(tenantId: string, examId: string): Promise<z.infer<typeof ExamResults>> {

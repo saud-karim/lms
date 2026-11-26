@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { z } from 'zod';
 import {
-  Chapter, CourseDetail, CourseSummary, Lesson, LessonPlayer, LessonProgressState, type CreateCourseRequest, type CreateLessonRequest,
+  Chapter, CourseDetail, CourseSummary, Lesson, LessonPlayer, LessonProgressState, type CreateCourseRequest, type CreateLessonRequest, type UpdateLessonRequest,
 } from '@hessa/contracts';
 import { api } from '@/app/api/client';
 
@@ -61,4 +61,38 @@ export function useLessonProgress(lessonId: string) {
       qc.invalidateQueries({ queryKey: ['reports', 'student'] });
     },
   });
+}
+
+/* ---------- course archive/delete, chapter & lesson edit/delete/reorder ---------- */
+function useCourseMutation<V>(courseId: string, fn: (v: V) => Promise<unknown>) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: fn,
+    onSuccess: () => Promise.all([qc.invalidateQueries({ queryKey: courseKeys.one(courseId) }), qc.invalidateQueries({ queryKey: courseKeys.all, exact: true })]),
+  });
+}
+export const useArchiveCourse = (id: string) =>
+  useCourseMutation(id, (archived: boolean) => api(archived ? 'archiveCourse' : 'unarchiveCourse', { params: { id }, schema: CourseDetail }));
+export function useDeleteCourse(id: string) {
+  const qc = useQueryClient();
+  return useMutation({ mutationFn: () => api('deleteCourse', { params: { id } }), onSuccess: () => qc.invalidateQueries({ queryKey: courseKeys.all }) });
+}
+export const useUpdateChapter = (courseId: string) =>
+  useCourseMutation(courseId, ({ id, title }: { id: string; title: string }) => api('updateChapter', { params: { id }, body: { title }, schema: Chapter }));
+export const useDeleteChapter = (courseId: string) => useCourseMutation(courseId, (id: string) => api('deleteChapter', { params: { id } }));
+export const useReorderChapters = (courseId: string) =>
+  useCourseMutation(courseId, (ids: string[]) => api('reorderChapters', { params: { id: courseId }, body: { ids }, schema: z.array(Chapter) }));
+export const useUpdateLesson = (courseId: string) =>
+  useCourseMutation(courseId, ({ id, ...b }: UpdateLessonRequest & { id: string }) => api('updateLesson', { params: { id }, body: b, schema: Lesson }));
+export const useDeleteLesson = (courseId: string) => useCourseMutation(courseId, (id: string) => api('deleteLesson', { params: { id } }));
+export const useReorderLessons = (courseId: string) =>
+  useCourseMutation(courseId, ({ chapterId, ids }: { chapterId: string; ids: string[] }) => api('reorderLessons', { params: { id: chapterId }, body: { ids }, schema: z.array(Lesson) }));
+
+/** Moves the item at index i by delta inside a copy of ids (no-op at the edges). */
+export function moved(ids: string[], i: number, delta: number): string[] | null {
+  const j = i + delta;
+  if (j < 0 || j >= ids.length) return null;
+  const out = [...ids];
+  [out[i], out[j]] = [out[j]!, out[i]!];
+  return out;
 }

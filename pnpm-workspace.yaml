@@ -8,3 +8,13 @@ onlyBuiltDependencies:
   - esbuild
   - "@nestjs/core"
   - "@swc/core"
+# Security patches pinned within the same major (pnpm audit, 2026-11-27).
+overrides:
+  body-parser@<1.20.9: ^1.20.9
+  path-to-regexp@<0.1.13: ^0.1.13
+  multer: ^2.0.2
+  "@remix-run/router@<1.23.2": ^1.23.2
+  vite@>=6.0.0 <6.4.4: ^6.4.4
+  glob@>=10.2.0 <10.5.0: ^10.5.0
+  picomatch@>=4.0.0 <4.0.4: ^4.0.4
+  tmp@<0.2.6: ^0.2.6

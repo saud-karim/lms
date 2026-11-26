@@ -31,9 +31,9 @@ export function buildServices() {
   const revenue = new CourseRevenueReader(prisma);
   const catalog = new CatalogService(prisma, enrollment, revenue, clock);
   const assessment = new AssessmentService(prisma, catalog, enrollment, users, clock);
-  const live = new LiveService(prisma, catalog, enrollment, tenancy, clock);
   const billing = new BillingService(prisma, users, tenancy, catalog, attendance, enrollment, clock);
   const communication = new CommunicationService(prisma, tenancy, users, clock);
+  const live = new LiveService(prisma, catalog, enrollment, tenancy, clock, communication);
   const homework = new HomeworkService(prisma, catalog, enrollment, communication, clock);
   return { db, clock, users, tenancy, attendance, enrollment, catalog, assessment, live, billing, communication, homework };
 }

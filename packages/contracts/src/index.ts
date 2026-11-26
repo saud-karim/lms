@@ -1,3 +1,4 @@
+export * from './errors';
 export * from './common';
 export * from './identity';
 export * from './catalog';
@@ -6,4 +7,5 @@ export * from './learning';
 export * from './money';
 export * from './reporting';
 export * from './communication';
+export * from './audit';
 export * from './routes';

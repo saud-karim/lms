@@ -33,11 +33,19 @@ export class AuthService {
     private readonly clock: Clock,
   ) {}
 
+  /** Per-phone lockout: LOGIN_MAX_FAILURES wrong passwords lock the account for LOGIN_LOCK_MS (IP throttling is separate). */
   async login(dto: LoginRequest): Promise<IssuedSession> {
+    const now = this.clock.now();
     const user = await this.users.findByPhone(dto.phone);
+    if (user?.lockedUntil && user.lockedUntil > now) throw lockedError(user.lockedUntil, now);
     if (!user || !(await this.users.checkPassword(user, dto.password))) {
+      if (user) {
+        const lockedUntil = await this.users.registerFailedLogin(user, now);
+        if (lockedUntil) throw lockedError(lockedUntil, now);
+      }
       throw new DomainError('INVALID_CREDENTIALS', 'رقم الموبايل أو كلمة المرور غير صحيحة', 401);
     }
+    await this.users.clearFailedLogins(user);
     return this.startSession(user.id);
   }
 
@@ -91,9 +99,10 @@ export class AuthService {
   private async startSession(userId: string, tenantId?: string): Promise<IssuedSession> {
     const membership = tenantId ? await this.tenancy.getMembership(tenantId, userId) : await this.tenancy.primaryMembership(userId);
     if (!membership) throw Errors.forbidden('الحساب غير مرتبط بأي أكاديمية');
+    if (membership.deactivatedAt) throw new DomainError('ACCOUNT_DEACTIVATED', 'الحساب ده موقوف في الأكاديمية — كلّم المدرس', 403);
     const role = membership.role as Role;
     const payload: AccessTokenPayload = { sub: userId, tid: membership.tenantId, role };
-    const accessToken = await this.jwt.signAsync(payload, { secret: appConfig.accessSecret, expiresIn: appConfig.accessTtlSec });
+    const accessToken = await this.jwt.signAsync(payload, { secret: appConfig.accessSecret, expiresIn: appConfig.accessTtlSec, algorithm: appConfig.jwtAlgorithm });
     const refreshToken = randomBytes(48).toString('base64url');
     await this.prisma.refreshToken.create({
       data: {
@@ -111,11 +120,18 @@ export class AuthService {
       this.tenancy.getTenant(tenantId),
     ]);
     if (!user || !membership) throw Errors.unauthorized();
+    if (membership.deactivatedAt) throw new DomainError('ACCOUNT_DEACTIVATED', 'الحساب ده موقوف في الأكاديمية — كلّم المدرس', 403);
     const role = membership.role as Role;
     return {
       id: user.id, name: user.name, phone: user.phone, role,
       tenant: { id: tenant.id, name: tenant.name, slug: tenant.slug, brandColor: tenant.brandColor },
       children: role === 'PARENT' ? await this.tenancy.childrenOf(tenantId, userId) : [],
+      mustChangePassword: user.mustChangePassword === true,
     };
   }
+}
+
+function lockedError(until: Date, now: Date): DomainError {
+  const minutes = Math.max(1, Math.ceil((until.getTime() - now.getTime()) / 60_000));
+  return new DomainError('ACCOUNT_LOCKED', `محاولات دخول غلط كتير — الحساب مقفول مؤقتًا، جرّب تاني بعد ${minutes} دقيقة`, 429, { retryAfterSec: minutes * 60 });
 }

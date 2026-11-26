@@ -4,7 +4,7 @@ import { Errors } from '../../shared/errors/domain-error';
 import { PrismaService } from '../../shared/prisma/prisma.service';
 import { UsersService } from '../identity/users/users.service';
 
-export interface StudentMember { userId: string; studentCode: string; grade: string; joinedAt: Date }
+export interface StudentMember { userId: string; studentCode: string; grade: string; joinedAt: Date; active: boolean }
 export interface ChildRef { id: string; name: string; grade: string }
 
 /** Owns Tenant, Membership(role) and ParentLink. Every query is scoped by the caller's tenantId. */
@@ -18,9 +18,27 @@ export class TenancyService {
     return tenant;
   }
 
-  /** The user's first membership (v1: one academy per login). */
-  primaryMembership(userId: string): Promise<Membership | null> {
-    return this.prisma.membership.findFirst({ where: { userId }, orderBy: { createdAt: 'asc' } });
+  /** The user's first membership (v1: one academy per login), preferring active ones. */
+  async primaryMembership(userId: string): Promise<Membership | null> {
+    return (await this.prisma.membership.findFirst({ where: { userId, deactivatedAt: null }, orderBy: { createdAt: 'asc' } }))
+      ?? this.prisma.membership.findFirst({ where: { userId }, orderBy: { createdAt: 'asc' } });
+  }
+
+  /** Deactivated students keep their history but cannot sign in to this tenant. */
+  async setStudentActive(tenantId: string, userId: string, active: boolean, now: Date): Promise<void> {
+    await this.getStudent(tenantId, userId);
+    await this.prisma.membership.updateMany({ where: { tenantId, userId, role: 'STUDENT' }, data: { deactivatedAt: active ? null : now } });
+  }
+
+  async setStudentGrade(tenantId: string, userId: string, grade: string): Promise<void> {
+    await this.getStudent(tenantId, userId);
+    await this.prisma.membership.updateMany({ where: { tenantId, userId, role: 'STUDENT' }, data: { grade } });
+  }
+
+  /** Removes the parent↔student link; the parent membership stays (it may have other children). */
+  async unlinkParent(tenantId: string, parentId: string, studentId: string): Promise<void> {
+    const removed = await this.prisma.parentLink.deleteMany({ where: { tenantId, parentId, studentId } });
+    if (removed.count === 0) throw Errors.notFound('ولي الأمر');
   }
 
   getMembership(tenantId: string, userId: string): Promise<Membership | null> {
@@ -29,13 +47,13 @@ export class TenancyService {
 
   async listStudents(tenantId: string): Promise<StudentMember[]> {
     const rows = await this.prisma.membership.findMany({ where: { tenantId, role: 'STUDENT' }, orderBy: { createdAt: 'asc' } });
-    return rows.map((m) => ({ userId: m.userId, studentCode: m.studentCode ?? '', grade: m.grade ?? '', joinedAt: m.createdAt }));
+    return rows.map((m) => ({ userId: m.userId, studentCode: m.studentCode ?? '', grade: m.grade ?? '', joinedAt: m.createdAt, active: !m.deactivatedAt }));
   }
 
   async getStudent(tenantId: string, userId: string): Promise<StudentMember> {
     const m = await this.prisma.membership.findFirst({ where: { tenantId, userId, role: 'STUDENT' } });
     if (!m) throw Errors.notFound('الطالب');
-    return { userId: m.userId, studentCode: m.studentCode ?? '', grade: m.grade ?? '', joinedAt: m.createdAt };
+    return { userId: m.userId, studentCode: m.studentCode ?? '', grade: m.grade ?? '', joinedAt: m.createdAt, active: !m.deactivatedAt };
   }
 
   async isStudent(tenantId: string, userId: string): Promise<boolean> {
@@ -44,7 +62,7 @@ export class TenancyService {
 
   async findStudentByCode(tenantId: string, studentCode: string): Promise<StudentMember | null> {
     const m = await this.prisma.membership.findFirst({ where: { tenantId, studentCode: studentCode.trim().toUpperCase(), role: 'STUDENT' } });
-    return m ? { userId: m.userId, studentCode: m.studentCode ?? '', grade: m.grade ?? '', joinedAt: m.createdAt } : null;
+    return m ? { userId: m.userId, studentCode: m.studentCode ?? '', grade: m.grade ?? '', joinedAt: m.createdAt, active: !m.deactivatedAt } : null;
   }
 
   /** Adds a STUDENT membership with the next sequential student code (H-1001, H-1002, …). */
@@ -54,7 +72,7 @@ export class TenancyService {
     const m = await this.prisma.membership.create({
       data: { tenantId, userId, role: 'STUDENT', grade, studentCode: `H-${1001 + count}` },
     });
-    return { userId: m.userId, studentCode: m.studentCode ?? '', grade, joinedAt: m.createdAt };
+    return { userId: m.userId, studentCode: m.studentCode ?? '', grade, joinedAt: m.createdAt, active: !m.deactivatedAt };
   }
 
   /** Ensures the parent has a PARENT membership and is linked to the student. */
@@ -121,14 +139,14 @@ export class TenancyService {
   }
 
   /** Parent of each student (first linked parent), for student profiles. */
-  async parentsOf(tenantId: string, studentIds: string[]): Promise<Map<string, { name: string; phone: string }>> {
+  async parentsOf(tenantId: string, studentIds: string[]): Promise<Map<string, { id: string; name: string; phone: string }>> {
     if (studentIds.length === 0) return new Map();
     const links = await this.prisma.parentLink.findMany({ where: { tenantId, studentId: { in: studentIds } } });
     const profiles = await this.users.profilesByIds(links.map((l) => l.parentId));
-    const out = new Map<string, { name: string; phone: string }>();
+    const out = new Map<string, { id: string; name: string; phone: string }>();
     for (const l of links) {
       const p = profiles.get(l.parentId);
-      if (p && !out.has(l.studentId)) out.set(l.studentId, { name: p.name, phone: p.phone });
+      if (p && !out.has(l.studentId)) out.set(l.studentId, { id: p.id, name: p.name, phone: p.phone });
     }
     return out;
   }

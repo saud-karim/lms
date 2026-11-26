@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { AlarmClock, Check, FilePenLine, Plus, Send, Users } from 'lucide-react';
-import type { StudentHomework, TeacherHomework } from '@hessa/contracts';
+import { TeacherHomework, type StudentHomework } from '@hessa/contracts';
+import { z } from 'zod';
 import { HttpError } from '@/app/api/client';
+import { usePagedList } from '@/app/api/usePagedList';
 import { formatNumber } from '@/shared/lib/money';
 import { fmtDayTime } from '@/shared/lib/time';
 import { Button, Chip, EmptyState, Field, Hero, MiniBar, Ring, SecH, Sheet, Tabs, View, confetti, useToast } from '@/shared/ui';
 import { useCourses } from '@/domains/catalog/api/courses';
-import { useCreateHomework, useMyHomework, useSubmitHomework, useTeacherHomework } from '../api/homework';
+import { useCreateHomework, useMyHomework, useSubmitHomework } from '../api/homework';
 
 /* ───────────── student ───────────── */
 
@@ -84,10 +86,10 @@ function SubmitSheet({ hw, onClose }: { hw: StudentHomework | null; onClose: () 
 /* ───────────── teacher ───────────── */
 
 export function TeacherHomeworkPage() {
-  const q = useTeacherHomework();
+  const q = usePagedList(['homework', 'teacher'], 'listHomework', z.array(TeacherHomework), 20);
   const [create, setCreate] = useState(false);
   const [tab, setTab] = useState<'open' | 'closed'>('open');
-  const hw = q.data ?? [];
+  const hw = q.items;
   const openList = hw.filter((h) => !h.late), closed = hw.filter((h) => h.late);
   const missing = closed.reduce((a, h) => a + Math.max(0, h.assigned - h.submissions), 0);
   const rate = hw.length ? Math.round((hw.reduce((a, h) => a + h.submissions, 0) / Math.max(1, hw.reduce((a, h) => a + h.assigned, 0))) * 100) : 0;
@@ -105,6 +107,7 @@ export function TeacherHomeworkPage() {
           {list.length ? list.map((h, i) => <TeacherHomeworkRow key={h.id} h={h} i={i} />)
             : <EmptyState title="مفيش واجبات هنا" actions={<Button variant="royal" icon={Plus} onClick={() => setCreate(true)}>واجب جديد</Button>}>ابدأ بواجب على آخر درس.</EmptyState>}
         </div>
+        {q.hasNextPage && <Button variant="ghost" block style={{ marginTop: 12 }} disabled={q.isFetchingNextPage} onClick={() => void q.fetchNextPage()}>اعرض أكتر ({hw.length} من {q.total})</Button>}
       </div>
       <CreateHomeworkSheet open={create} onClose={() => setCreate(false)} />
     </View>

@@ -18,10 +18,10 @@ export const TENANT = { id: 'tn-1', name: 'منصة أ/ أحمد سامي', slug
 export const DEMO_PASSWORD = 'demo123';
 
 export const USERS: Record<'teacher' | 'student' | 'parent', SessionUser> = {
-  teacher: { id: 'u-t1', name: 'أ/ أحمد سامي', phone: '01001234567', role: 'OWNER', tenant: TENANT, children: [] },
-  student: { id: 'st-2', name: 'مريم خالد', phone: '01119023345', role: 'STUDENT', tenant: TENANT, children: [] },
+  teacher: { id: 'u-t1', name: 'أ/ أحمد سامي', phone: '01001234567', role: 'OWNER', tenant: TENANT, mustChangePassword: false, children: [] },
+  student: { id: 'st-2', name: 'مريم خالد', phone: '01119023345', role: 'STUDENT', tenant: TENANT, mustChangePassword: false, children: [] },
   parent: {
-    id: 'u-p1', name: 'خالد عبد الرحمن', phone: '01005557788', role: 'PARENT', tenant: TENANT,
+    id: 'u-p1', name: 'خالد عبد الرحمن', phone: '01005557788', role: 'PARENT', tenant: TENANT, mustChangePassword: false,
     children: [{ id: 'st-2', name: 'مريم خالد', grade: '3 ث' }, { id: 'st-omar', name: 'عمر خالد', grade: '1 ث' }],
   },
 };

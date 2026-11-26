@@ -6,6 +6,7 @@ import {
 import { db, DEMO_PASSWORD, USERS } from './db';
 import type { MockConversation, MockHomework, MockProgress } from './features-db';
 import { err, on } from './handler-kit';
+import { listJson } from './launch-handlers';
 
 const isT = (u: SessionUser) => u.role === 'OWNER' || u.role === 'ASSISTANT';
 const now = () => new Date().toISOString();
@@ -75,8 +76,8 @@ function recipients(search: string): MessageRecipient[] {
 
 export const featureHandlers = [
   on('messageRecipients', 'T', ({ url }) => HttpResponse.json(recipients(url.searchParams.get('search') ?? ''))),
-  on('listConversations', 'any', ({ user }) =>
-    HttpResponse.json(visible(user).map((c) => summary(user, c)).sort((a, b) => (b.lastMessage?.at ?? '').localeCompare(a.lastMessage?.at ?? '')))),
+  on('listConversations', 'any', ({ user, url }) =>
+    listJson(url, visible(user).map((c) => summary(user, c)).sort((a, b) => (b.lastMessage?.at ?? '').localeCompare(a.lastMessage?.at ?? '')))),
   on('startConversation', 'any', async ({ user, body }) => {
     const b = await body(StartConversationRequest);
     let c: MockConversation | undefined;
@@ -119,7 +120,7 @@ export const featureHandlers = [
     return new HttpResponse(null, { status: 204 });
   }),
 
-  on('listHomework', 'T', () => HttpResponse.json([...db.current.homework].sort((a, b) => b.dueAt.localeCompare(a.dueAt)).map(teacherHw))),
+  on('listHomework', 'T', ({ url }) => listJson(url, [...db.current.homework].sort((a, b) => b.dueAt.localeCompare(a.dueAt)).map(teacherHw))),
   on('createHomework', 'T', async ({ body }) => {
     const b = await body(CreateHomeworkRequest);
     const c = db.current.courses.find((x) => x.id === b.courseId);
@@ -143,7 +144,7 @@ export const featureHandlers = [
     const f = findLesson(params.id!);
     if (!f || !db.current.enrolled.includes(f.c.id)) return err(404, 'NOT_FOUND', 'الدرس غير موجود');
     const r: LessonPlayer = {
-      lesson: { id: f.l.id, title: f.l.title, type: f.l.type, durationSec: f.l.durationSec, maxViews: f.l.maxViews },
+      lesson: { id: f.l.id, title: f.l.title, type: f.l.type, durationSec: f.l.durationSec, maxViews: f.l.maxViews, mediaUrl: null },
       course: { id: f.c.id, title: f.c.title }, chapter: { id: f.ch.id, title: f.ch.title },
       siblings: f.ch.lessons.map((l) => ({ id: l.id, title: l.title, type: l.type, durationSec: l.durationSec, completed: !!db.current.progress.get(l.id)?.completed })),
       progress: state(db.current.progress.get(f.l.id), f.l.maxViews),

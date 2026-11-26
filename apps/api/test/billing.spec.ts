@@ -1,3 +1,5 @@
+import { PayDueRequest } from '@hessa/contracts';
+import { Prisma } from '@prisma/client';
 import { buildServices, seedTwoTenants } from './harness';
 
 describe('BillingService', () => {
@@ -61,17 +63,65 @@ describe('BillingService', () => {
     expect(pageA.items.every((p) => p.studentId === t.A.studentId)).toBe(true);
   });
 
-  it('a parent can pay only their own child’s due, once', async () => {
-    const { billing, t, db } = await setup();
+  async function parentWithDue(db: Awaited<ReturnType<typeof setup>>['db'], t: Awaited<ReturnType<typeof setup>>['t'], amount = 20_000) {
     const parent = await db.user.create({ data: { name: 'Parent', phone: '01000000301', passwordHash: 'x' } });
     await db.membership.create({ data: { tenantId: t.A.tenantId, userId: parent.id, role: 'PARENT' } });
     await db.parentLink.create({ data: { tenantId: t.A.tenantId, parentId: parent.id, studentId: t.A.studentId } });
-    const due = await db.due.create({ data: { tenantId: t.A.tenantId, studentId: t.A.studentId, label: 'اشتراك', amountPiastres: 20_000, dueAt: new Date(), paidAt: null } });
-    const otherDue = await db.due.create({ data: { tenantId: t.B.tenantId, studentId: t.B.studentId, label: 'x', amountPiastres: 1, dueAt: new Date(), paidAt: null } });
+    const due = await db.due.create({ data: { tenantId: t.A.tenantId, studentId: t.A.studentId, label: 'اشتراك', amountPiastres: amount, dueAt: new Date(), paidAt: null } });
+    return { parentId: parent.id as string, dueId: due.id as string };
+  }
+  const credit = (db: Awaited<ReturnType<typeof setup>>['db'], tenantId: string, studentId: string, amountPiastres: number) =>
+    db.walletTransaction.create({ data: { tenantId, studentId, label: 'شحن', amountPiastres, at: new Date() } });
 
-    await expect(billing.payDue(t.A.tenantId, parent.id as string, otherDue.id as string, 'FAWRY')).rejects.toMatchObject({ status: 404 });
-    const p = await billing.payDue(t.A.tenantId, parent.id as string, due.id as string, 'FAWRY');
-    expect(p.amountPiastres).toBe(20_000);
-    await expect(billing.payDue(t.A.tenantId, parent.id as string, due.id as string, 'FAWRY')).rejects.toMatchObject({ code: 'DUE_ALREADY_PAID' });
+  it('a parent can pay only their own child’s due, once, from the wallet', async () => {
+    const { billing, t, db } = await setup();
+    const { parentId, dueId } = await parentWithDue(db, t);
+    const otherDue = await db.due.create({ data: { tenantId: t.B.tenantId, studentId: t.B.studentId, label: 'x', amountPiastres: 1, dueAt: new Date(), paidAt: null } });
+    await credit(db, t.A.tenantId, t.A.studentId, 50_000);
+
+    await expect(billing.payDue(t.A.tenantId, parentId, otherDue.id as string, 'WALLET')).rejects.toMatchObject({ status: 404 });
+    const p = await billing.payDue(t.A.tenantId, parentId, dueId, 'WALLET');
+    expect(p).toMatchObject({ amountPiastres: 20_000, method: 'WALLET' });
+    expect((await billing.wallet(t.A.tenantId, t.A.studentId)).balancePiastres).toBe(30_000);
+    await expect(billing.payDue(t.A.tenantId, parentId, dueId, 'WALLET')).rejects.toMatchObject({ code: 'DUE_ALREADY_PAID' });
+  });
+
+  it.each(['CASH', 'CARD', 'VODAFONE_CASH', 'FAWRY', 'CODE'])('a parent cannot settle a due with %s (no money moves)', async (method) => {
+    const { billing, t, db } = await setup();
+    const { parentId, dueId } = await parentWithDue(db, t);
+    await expect(billing.payDue(t.A.tenantId, parentId, dueId, method)).rejects.toMatchObject({ code: 'METHOD_NOT_ALLOWED', status: 400 });
+    expect((await db.due.findFirst({ where: { id: dueId } }))?.paidAt).toBeNull();
+    expect(await db.payment.count({ where: { tenantId: t.A.tenantId } })).toBe(0);
+  });
+
+  it('PayDueRequest only accepts WALLET', () => {
+    expect(PayDueRequest.safeParse({ method: 'WALLET' }).success).toBe(true);
+    for (const method of ['CASH', 'CARD', 'FAWRY', 'VODAFONE_CASH', 'CODE']) expect(PayDueRequest.safeParse({ method }).success).toBe(false);
+  });
+
+  it('concurrent wallet payments cannot overspend the balance', async () => {
+    const { billing, t, db } = await setup();
+    const { parentId, dueId } = await parentWithDue(db, t, 20_000);
+    const second = await db.due.create({ data: { tenantId: t.A.tenantId, studentId: t.A.studentId, label: 'شهر 2', amountPiastres: 20_000, dueAt: new Date(), paidAt: null } });
+    await credit(db, t.A.tenantId, t.A.studentId, 30_000);
+
+    const results = await Promise.allSettled([
+      billing.payDue(t.A.tenantId, parentId, dueId, 'WALLET'),
+      billing.payDue(t.A.tenantId, parentId, second.id as string, 'WALLET'),
+    ]);
+    expect(results.filter((r) => r.status === 'fulfilled')).toHaveLength(1);
+    expect(results.find((r) => r.status === 'rejected')).toMatchObject({ reason: { code: 'INSUFFICIENT_BALANCE' } });
+    expect((await billing.wallet(t.A.tenantId, t.A.studentId)).balancePiastres).toBe(10_000);
+  });
+
+  it('a serialization conflict while paying a due surfaces as 409', async () => {
+    const { billing, t, db } = await setup();
+    const { parentId, dueId } = await parentWithDue(db, t);
+    await credit(db, t.A.tenantId, t.A.studentId, 50_000);
+    const conflict = new Prisma.PrismaClientKnownRequestError('write conflict', { code: 'P2034', clientVersion: 'test' });
+    (billing as unknown as { prisma: { $transaction: unknown } }).prisma = new Proxy(db, {
+      get: (target, prop) => (prop === '$transaction' ? () => Promise.reject(conflict) : (target as Record<string | symbol, unknown>)[prop]),
+    });
+    await expect(billing.payDue(t.A.tenantId, parentId, dueId, 'WALLET')).rejects.toMatchObject({ code: 'PAYMENT_CONFLICT', status: 409 });
   });
 });

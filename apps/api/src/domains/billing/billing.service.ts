@@ -236,28 +236,35 @@ export class BillingService {
     return new Set(rows.map((d) => d.studentId));
   }
 
-  /** Parent pays one of their child's dues. WALLET debits the child's wallet. */
-  async payDue(tenantId: string, parentId: string, dueId: string, method: PaymentMethod): Promise<Payment> {
+  /**
+   * Parent pays one of their child's dues from the child's wallet. Only WALLET is accepted here: online methods
+   * settle through POST /dues/:id/checkout + the signed webhook, and CASH is recorded by the teacher (POST /payments).
+   * The balance is re-read inside a serializable transaction (as in buyCourse) so concurrent payments cannot overspend.
+   */
+  async payDue(tenantId: string, parentId: string, dueId: string, method: string): Promise<Payment> {
+    if (method !== 'WALLET') throw Errors.invalid('METHOD_NOT_ALLOWED', 'الدفع من هنا بالمحفظة بس — للدفع أونلاين استخدم صفحة الدفع');
     const now = this.clock.now();
     const due = await this.prisma.due.findFirst({ where: { id: dueId, tenantId } });
     if (!due || !(await this.tenancy.isParentOf(tenantId, parentId, due.studentId))) throw Errors.notFound('المستحق');
     if (due.paidAt) throw Errors.conflict('DUE_ALREADY_PAID', 'تم دفع هذا المستحق بالفعل');
-    if (method === 'CODE') throw Errors.invalid('METHOD_NOT_ALLOWED', 'استخدم شحن المحفظة بالكود ثم ادفع من المحفظة');
-    if (method === 'WALLET' && (await this.walletBalance(tenantId, due.studentId)) < due.amountPiastres) {
-      throw Errors.conflict('INSUFFICIENT_BALANCE', 'رصيد المحفظة غير كافٍ');
-    }
     const placement = (await this.attendance.placements(tenantId)).get(due.studentId);
-    const payment = await this.prisma.$transaction(async (tx) => {
-      const p = await tx.payment.create({
-        data: { tenantId, studentId: due.studentId, courseId: null, centerId: placement?.centerId ?? null, amountPiastres: due.amountPiastres, method, status: 'PAID', paidAt: now },
-      });
-      const claimed = await tx.due.updateMany({ where: { id: due.id, tenantId, paidAt: null }, data: { paidAt: now, paymentId: p.id } });
-      if (claimed.count === 0) throw Errors.conflict('DUE_ALREADY_PAID', 'تم دفع هذا المستحق بالفعل');
-      if (method === 'WALLET') {
+    let payment: PaymentRow;
+    try {
+      payment = await this.prisma.$transaction(async (tx) => {
+        const txns = await tx.walletTransaction.findMany({ where: { tenantId, studentId: due.studentId } });
+        if (sum(txns.map((t) => t.amountPiastres)) < due.amountPiastres) throw Errors.conflict('INSUFFICIENT_BALANCE', 'رصيد المحفظة غير كافٍ');
+        const p = await tx.payment.create({
+          data: { tenantId, studentId: due.studentId, courseId: null, centerId: placement?.centerId ?? null, amountPiastres: due.amountPiastres, method: 'WALLET', status: 'PAID', paidAt: now },
+        });
+        const claimed = await tx.due.updateMany({ where: { id: due.id, tenantId, paidAt: null }, data: { paidAt: now, paymentId: p.id } });
+        if (claimed.count === 0) throw Errors.conflict('DUE_ALREADY_PAID', 'تم دفع هذا المستحق بالفعل');
         await tx.walletTransaction.create({ data: { tenantId, studentId: due.studentId, label: `دفع: ${due.label}`, amountPiastres: -due.amountPiastres, at: now } });
-      }
-      return p;
-    });
+        return p;
+      }, { isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
+    } catch (e) {
+      if (e instanceof Prisma.PrismaClientKnownRequestError && e.code === 'P2034') throw Errors.conflict('PAYMENT_CONFLICT', 'حصلت عملية تانية في نفس الوقت، جرّب تاني');
+      throw e;
+    }
     return (await this.toPayments(tenantId, [payment]))[0];
   }
 

@@ -5,7 +5,7 @@ import { Id, IsoDate } from './common';
 export const LiveSession = z.object({
   id: Id, title: z.string(), courseId: Id.nullable(), startsAt: IsoDate, durationMin: z.number().int(),
   meetUrl: z.string(), audience: z.string(), invitedCount: z.number().int(),
-  status: z.enum(['SCHEDULED', 'LIVE', 'ENDED']), recordAutomatically: z.boolean(),
+  status: z.enum(['SCHEDULED', 'LIVE', 'ENDED', 'CANCELLED']), recordAutomatically: z.boolean(),
 });
 export type LiveSession = z.infer<typeof LiveSession>;
 export const ScheduleLiveRequest = z.object({
@@ -36,7 +36,26 @@ export const ExamSummary = z.object({
 export type ExamSummary = z.infer<typeof ExamSummary>;
 export const CreateExamRequest = z.object({
   title: z.string().min(3), courseId: Id, opensAt: IsoDate, durationMin: z.number().int().min(5), questionIds: z.array(Id).min(1),
+  /** false keeps the exam as a DRAFT until POST /exams/:id/publish. */
+  publish: z.boolean().default(true),
 });
+/** questionIds cannot change once any attempt exists. */
+export const UpdateExamRequest = z.object({
+  title: z.string().min(3), opensAt: IsoDate, durationMin: z.number().int().min(5), questionIds: z.array(Id).min(1),
+}).partial();
+export type UpdateExamRequest = z.infer<typeof UpdateExamRequest>;
+export const QuestionRequest = z.object({
+  text: z.string().trim().min(3), choices: z.array(z.string().trim().min(1)).min(2).max(6),
+  correctIndex: z.number().int().min(0), difficulty: Difficulty, chapterTitle: z.string().nullable().default(null),
+}).refine((q) => q.correctIndex < q.choices.length, { message: 'اختار الإجابة الصحيحة من الاختيارات', path: ['correctIndex'] });
+export type QuestionRequest = z.infer<typeof QuestionRequest>;
+export const ExamDetail = z.object({
+  id: Id, title: z.string(), courseId: Id, opensAt: IsoDate, durationMin: z.number().int(), state: z.enum(['DRAFT', 'PUBLISHED']),
+  questionIds: z.array(Id), attemptsCount: z.number().int(),
+});
+export type ExamDetail = z.infer<typeof ExamDetail>;
+export const RescheduleLiveRequest = z.object({ startsAt: IsoDate, durationMin: z.number().int().min(15).optional() });
+export type RescheduleLiveRequest = z.infer<typeof RescheduleLiveRequest>;
 export const ExamResults = z.object({
   exam: ExamSummary, distribution: z.array(z.object({ bucket: z.string(), count: z.number().int() })),
   top: z.array(z.object({ studentName: z.string(), score: z.number() })),
@@ -77,6 +96,8 @@ export const LessonPlayer = z.object({
   lesson: z.object({
     id: Id, title: z.string(), type: z.enum(['VIDEO', 'PDF', 'EXAM', 'LIVE_RECORDING']),
     durationSec: z.number().int().nullable(), maxViews: z.number().int().nullable(),
+    /** Playable media (video/PDF) URL; null until media is uploaded for this lesson. */
+    mediaUrl: z.string().url().nullable(),
   }),
   course: z.object({ id: Id, title: z.string() }),
   chapter: z.object({ id: Id, title: z.string() }),

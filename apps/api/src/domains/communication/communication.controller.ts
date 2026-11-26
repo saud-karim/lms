@@ -1,10 +1,12 @@
-import { Controller, Get, HttpCode, Param, Post, Query } from '@nestjs/common';
+import { Controller, Get, HttpCode, Param, Post, Query, Res } from '@nestjs/common';
 import {
-  ChatMessage, ConversationSummary, ConversationThread, MessageRecipient, NotificationList, SendMessageRequest, StartConversationRequest,
+  ChatMessage, ConversationSummary, ConversationThread, ListQuery, MessageRecipient, NotificationList, SendMessageRequest, StartConversationRequest,
 } from '@hessa/contracts';
+import type { Response } from 'express';
 import type { AuthUser } from '../../shared/auth/auth-user';
 import { CurrentUser, Roles } from '../../shared/auth/decorators';
-import { ZBody } from '../../shared/validation/zod';
+import { sendList } from '../../shared/list';
+import { ZBody, ZQuery } from '../../shared/validation/zod';
 import { CommunicationService } from './communication.service';
 
 @Controller('conversations')
@@ -13,8 +15,8 @@ export class ConversationsController {
   constructor(private readonly communication: CommunicationService) {}
 
   @Get()
-  list(@CurrentUser() user: AuthUser): Promise<ConversationSummary[]> {
-    return this.communication.listConversations(user);
+  async list(@CurrentUser() user: AuthUser, @ZQuery(ListQuery) q: ListQuery, @Res({ passthrough: true }) res: Response): Promise<ConversationSummary[]> {
+    return sendList(res, await this.communication.listConversations(user), q);
   }
 
   @Get('recipients')

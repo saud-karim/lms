@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { Center, Group } from '@hessa/contracts';
+import type { AttendanceRosterRow, Center, CenterRequest, Group, GroupRequest, SetAttendanceRequest } from '@hessa/contracts';
 import type { Group as GroupRow } from '@prisma/client';
 import { Clock } from '../../shared/clock';
 import { Errors } from '../../shared/errors/domain-error';
@@ -58,6 +58,83 @@ export class AttendanceService {
     return groups.map((g) => ({
       id: g.id, centerId: g.centerId, name: g.name, schedule: formatSchedule(g.days, g.startTime), studentsCount: counts.get(g.id) ?? 0,
     }));
+  }
+
+  async createCenter(tenantId: string, dto: CenterRequest): Promise<Center> {
+    const c = await this.prisma.center.create({ data: { tenantId, name: dto.name, address: dto.address, isOnline: false } });
+    return { id: c.id, name: c.name, address: c.address, studentsCount: 0 };
+  }
+
+  async updateCenter(tenantId: string, id: string, dto: Partial<CenterRequest>): Promise<Center> {
+    const updated = await this.prisma.center.updateMany({ where: { id, tenantId }, data: { name: dto.name, address: dto.address } });
+    if (updated.count === 0) throw Errors.notFound('السنتر');
+    const found = (await this.listCenters(tenantId)).find((c) => c.id === id);
+    if (!found) throw Errors.notFound('السنتر');
+    return found;
+  }
+
+  async createGroup(tenantId: string, dto: GroupRequest): Promise<Group> {
+    if (dto.centerId) await this.requireCenter(tenantId, dto.centerId);
+    const g = await this.prisma.group.create({
+      data: { tenantId, centerId: dto.centerId, name: dto.name, grade: dto.grade, days: [...new Set(dto.days)].sort(), startTime: dto.startTime },
+    });
+    return { id: g.id, centerId: g.centerId, name: g.name, schedule: formatSchedule(g.days, g.startTime), studentsCount: 0 };
+  }
+
+  async updateGroup(tenantId: string, id: string, dto: Partial<GroupRequest>): Promise<Group> {
+    await this.requireGroup(tenantId, id);
+    if (dto.centerId) await this.requireCenter(tenantId, dto.centerId);
+    await this.prisma.group.updateMany({
+      where: { id, tenantId },
+      data: {
+        name: dto.name, grade: dto.grade, centerId: dto.centerId, startTime: dto.startTime,
+        days: dto.days ? [...new Set(dto.days)].sort() : undefined,
+      },
+    });
+    const found = (await this.listGroups(tenantId)).find((g) => g.id === id);
+    if (!found) throw Errors.notFound('المجموعة');
+    return found;
+  }
+
+  /** Group members with their attendance state on a Cairo date (null = not recorded). */
+  async roster(tenantId: string, groupId: string, dateIso: string): Promise<AttendanceRosterRow[]> {
+    await this.requireGroup(tenantId, groupId);
+    const date = new Date(dateIso + 'T00:00:00Z');
+    const [members, records] = await Promise.all([
+      this.prisma.groupMember.findMany({ where: { tenantId, groupId }, orderBy: { createdAt: 'asc' } }),
+      this.prisma.attendanceRecord.findMany({ where: { tenantId, groupId, date } }),
+    ]);
+    const ids = members.map((m) => m.studentId);
+    const [names, students] = await Promise.all([this.users.namesByIds(ids), this.tenancy.listStudents(tenantId)]);
+    const code = new Map(students.map((s) => [s.userId, s.studentCode]));
+    const present = new Map(records.map((r) => [r.studentId, r.present]));
+    return ids.map((id) => ({ studentId: id, name: names.get(id) ?? '', code: code.get(id) ?? '', present: present.get(id) ?? null }));
+  }
+
+  /** Manual set/edit of one attendance record; returns the previous value for auditing. */
+  async setAttendance(tenantId: string, dto: SetAttendanceRequest): Promise<{ row: AttendanceRosterRow; previous: boolean | null }> {
+    await this.requireGroup(tenantId, dto.groupId);
+    const member = await this.prisma.groupMember.findFirst({ where: { tenantId, groupId: dto.groupId, studentId: dto.studentId } });
+    if (!member) throw Errors.conflict('NOT_IN_GROUP', 'الطالب غير مسجل في هذه المجموعة');
+    const date = new Date(dto.date + 'T00:00:00Z');
+    if (date.getTime() > cairoDateOnly(this.clock.now()).getTime()) throw Errors.invalid('FUTURE_DATE', 'مينفعش تسجل حضور ليوم لسه مجاش');
+    const existing = await this.prisma.attendanceRecord.findFirst({ where: { tenantId, groupId: dto.groupId, studentId: dto.studentId, date } });
+    if (existing) await this.prisma.attendanceRecord.updateMany({ where: { id: existing.id, tenantId }, data: { present: dto.present } });
+    else await this.prisma.attendanceRecord.create({ data: { tenantId, groupId: dto.groupId, studentId: dto.studentId, date, present: dto.present } });
+    const row = (await this.roster(tenantId, dto.groupId, dto.date)).find((r) => r.studentId === dto.studentId);
+    if (!row) throw Errors.notFound('الطالب');
+    return { row, previous: existing ? existing.present : null };
+  }
+
+  /** Moves the student to exactly one group (or none). */
+  async setStudentGroup(tenantId: string, studentId: string, groupId: string | null): Promise<void> {
+    if (groupId) await this.requireGroup(tenantId, groupId);
+    await this.prisma.groupMember.deleteMany({ where: { tenantId, studentId, ...(groupId ? { groupId: { not: groupId } } : {}) } });
+    if (groupId) await this.addToGroup(tenantId, groupId, studentId);
+  }
+
+  private async requireCenter(tenantId: string, id: string): Promise<void> {
+    if (!(await this.prisma.center.findFirst({ where: { id, tenantId } }))) throw Errors.notFound('السنتر');
   }
 
   private async requireGroup(tenantId: string, groupId: string): Promise<GroupRow> {
